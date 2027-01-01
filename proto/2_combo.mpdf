@@ -1,198 +1,213 @@
+import 0_test;
+
 %% ============================================================================
-%% 2_combo.mpdf - codegen combo test protocol (MsgId segment 2001+)
+%% 2_combo.mpdf - 代码生成组合测试（MsgId 段 2001+）
 %%
-%% Goals:
-%%   1. Cover map / oneof / list / binary / record and scalar combinations
-%%   2. Detect variable name collisions in generated decode/encode (Len, LeftBin,
-%%      V, MapBin, OneofTag, TemV, ...)
-%%   3. Cover nested types (map in map, list in map, record in oneof, ...)
+%% 目的：
+%%   1. 覆盖 map / oneof / list / binary / record 与标量的组合
+%%   2. 检查生成的编解码代码里临时变量会不会撞名（Len、LeftBin、V、MapBin、
+%%      OneofTag、TemV 之类）
+%%   3. 覆盖嵌套类型（map 套 map、map 里放 list、oneof 里放 record……）
 %%
-%% Depends on records from 0_test.mpdf: phoneNumber, union, test, ...
+%% 依赖 0_test.mpdf 的 record：phoneNumber、union、test。
 %%
-%% NOTE: tRepeatAll is intentionally placed LAST in this file. Placing it before
-%% other messages triggers a protoParse packrat memo issue on large messages.
+%% 注意：tRepeatAll 必须放在本文件最后。放在别的协议前面会触发 protoParse 的
+%% packrat memo 问题（大结构上回溯爆掉）。
 %% ============================================================================
 
-%% --- helper records -----------------------------------------------------------
+%% --- 辅助记录 ----------------------------------------------------------------
 
+%% 最底层的叶子记录，被 list / map / oneof 到处嵌套引用
 comboLeaf {
-	int32 id;
-	string tag;
+	int32 id;               // 叶节点编号
+	string tag;             // 叶节点标签
 }
 
+%% 中间层节点：单条记录 + 记录列表 + 标量 map 混排
 comboNode {
-	comboLeaf head;
-	list[comboLeaf] leaves;
-	map<string,int32> index;
+	comboLeaf head;                 // 头结点
+	list[comboLeaf] leaves;         // 子叶列表
+	map<string,int32> index;        // 名称 -> 序号
 }
 
+%% 再包一层：记录里套记录，验证多层嵌套的编解码顺序
 comboWrap {
-	string name;
-	comboNode node;
-	map<int32,string> rev;
+	string name;                    // 包装名
+	comboNode node;                 // 内层节点
+	map<int32,string> rev;          // 序号 -> 名称（与 node.index 反向）
 }
 
-%% --- [TEST-MAP] map key/value type matrix -------------------------------------
+%% --- [TEST-MAP] map 键值类型矩阵 ---------------------------------------------
 
+%% 八种标量键值组合 + 两种 record 值，验证 map 编解码对 key/value 类型都成立
 tMapMatrix {
-	map<string,int32> s_i;
-	map<int32,string> i_s;
-	map<string,string> s_s;
-	map<int32,int32> i_i;
-	map<int64,int32> i64_i;
-	map<uint32,string> u_s;
-	map<string,binary> s_b;
-	map<int32,binary> i_b;
-	map<string,phoneNumber> s_rec;
-	map<int32,comboLeaf> i_leaf;
-	// map/list as map value: nested DeMap codegen still WIP, covered in tRepeatAll simple maps
+	map<string,int32> s_i;          // string -> int32
+	map<int32,string> i_s;          // int32 -> string
+	map<string,string> s_s;         // string -> string
+	map<int32,int32> i_i;           // int32 -> int32
+	map<int64,int32> i64_i;         // int64 -> int32
+	map<uint32,string> u_s;         // uint32 -> string
+	map<string,binary> s_b;         // string -> binary
+	map<int32,binary> i_b;          // int32 -> binary
+	map<string,phoneNumber> s_rec;  // string -> record（0_test 的）
+	map<int32,comboLeaf> i_leaf;    // int32 -> record（本文件的）
+	// map 值再放 map/list 目前的 DeMap 代码生成还没做，简单 map 的覆盖见 tRepeatAll
 }
 
-%% --- [TEST-LIST] list element type matrix -------------------------------------
+%% --- [TEST-LIST] list 元素类型矩阵 -------------------------------------------
 
+%% 每种元素类型一个字段，含标量 / 字符串 / binary / record
 tListMatrix {
-	list[bool] lb;
-	list[int8] li8;
-	list[uint8] lu8;
-	list[int16] li16;
-	list[uint16] lu16;
-	list[int32] li32;
-	list[uint32] lu32;
-	list[int64] li64;
-	list[uint64] lu64;
-	list[integer] lint;
-	list[number] lnum;
-	list[float] lflt;
-	list[double] ldbl;
-	list[string] lstr;
-	list[binary] lbin;
-	list[union] luni;
-	list[phoneNumber] lph;
-	list[comboLeaf] lleaf;
-	list[comboNode] lnode;
-	// nested list[list] / list[map] omitted: genFieldDecode splits on first ']'
-	list[int32] lli32_1;
-	list[int32] lli32_2;
-	list[int32] lli32_3;
-	map<string,int32> lmap_1;
-	map<string,int32> lmap_2;
-	map<string,int32> lmap_3;
+	list[bool] lb;                  // bool 列表
+	list[int8] li8;                 // int8 列表
+	list[uint8] lu8;                // uint8 列表
+	list[int16] li16;               // int16 列表
+	list[uint16] lu16;              // uint16 列表
+	list[int32] li32;               // int32 列表
+	list[uint32] lu32;              // uint32 列表
+	list[int64] li64;               // int64 列表
+	list[uint64] lu64;              // uint64 列表
+	list[integer] lint;             // 变长整数列表
+	list[number] lnum;              // number 列表
+	list[float] lflt;               // 单精度列表
+	list[double] ldbl;              // 双精度列表
+	list[string] lstr;              // 字符串列表
+	list[binary] lbin;              // binary 列表
+	list[union] luni;               // record 列表（0_test 的 union）
+	list[phoneNumber] lph;          // record 列表
+	list[comboLeaf] lleaf;          // record 列表（本文件的）
+	list[comboNode] lnode;          // 列表元素本身是复合记录
+	// list[list] / list[map] 暂不支持：genFieldDecode 按第一个 ']' 切类型，
+	// 下面这几个同名 list 只是用来压同名临时变量，不是真的嵌套列表
+	list[int32] lli32_1;            // 同类型第 1 组
+	list[int32] lli32_2;            // 同类型第 2 组
+	list[int32] lli32_3;            // 同类型第 3 组
+	map<string,int32> lmap_1;       // 同名 map 第 1 组
+	map<string,int32> lmap_2;       // 同名 map 第 2 组
+	map<string,int32> lmap_3;       // 同名 map 第 3 组
 }
 
-%% --- [TEST-ONEOF] one oneof with many branch types ----------------------------
+%% --- [TEST-ONEOF] 一个 oneof 装多种分支类型 ----------------------------------
 
+%% 9 种分支类型共用一个 oneof，验证 tag 派发和未选中分支不占字节
 tOneofMatrix {
 	oneof payload {
-		bool flag;
-		int32 num;
-		string text;
-		binary raw;
-		phoneNumber phone;
-		comboLeaf leaf;
-		comboNode node;
-		list[int32] ids;
-		list[string] tags;
-	}
+		bool flag;              // 布尔分支
+		int32 num;              // int32 分支
+		string text;            // 字符串分支
+		binary raw;             // binary 分支
+		phoneNumber phone;      // record 分支
+		comboLeaf leaf;         // record 分支（本文件的）
+		comboNode node;         // 复合 record 分支
+		list[int32] ids;        // 列表分支
+		list[string] tags;      // 列表分支
+	}    %% 载荷：9 个分支里最多一个有效
 }
 
-%% --- [TEST-NEST] deep nesting -------------------------------------------------
+%% --- [TEST-NEST] 深嵌套 ------------------------------------------------------
 
+%% map 值 / record / oneof / 三条同类型列表混在一起，验证深层嵌套的偏移
 tNestDeep {
-	map<string,comboLeaf> ms_leaf;
-	comboWrap wrap;
+	map<string,comboLeaf> ms_leaf;  // string -> 叶记录
+	comboWrap wrap;                 // 三层记录嵌套
 	oneof nested {
-		comboNode as_node;
-		comboLeaf as_leaf;
-	}
-	list[comboWrap] lwrap_1;
-	list[comboWrap] lwrap_2;
-	list[comboWrap] lwrap_3;
+		comboNode as_node;          // 节点分支
+		comboLeaf as_leaf;          // 叶子分支
+	}    %% 嵌套二选一
+	list[comboWrap] lwrap_1;        // 复合记录列表第 1 组
+	list[comboWrap] lwrap_2;        // 复合记录列表第 2 组
+	list[comboWrap] lwrap_3;        // 复合记录列表第 3 组
 }
 
-%% --- [TEST-INTERLEAVE] strict alternation of types ----------------------------
+%% --- [TEST-INTERLEAVE] 类型严格交替 ------------------------------------------
 
+%% 标量 / 字符串 / map / list / oneof 三轮交替，专门抓「临时变量跨字段复用」
 tInterleave {
-	int32 n1;
-	string s1;
-	map<string,int32> m1;
-	list[int32] l1;
-	oneof o1 { int32 a; string b; }
-	int32 n2;
-	string s2;
-	map<string,int32> m2;
-	list[int32] l2;
-	oneof o2 { int32 a; string b; }
-	int32 n3;
-	string s3;
-	map<string,int32> m3;
-	list[int32] l3;
-	oneof o3 { int32 a; string b; }
-	binary b1;
-	binary b2;
-	binary b3;
+	int32 n1;                       // 第一轮 int32
+	string s1;                      // 第一轮 string
+	map<string,int32> m1;           // 第一轮 map
+	list[int32] l1;                 // 第一轮 list
+	oneof o1 { int32 a; string b; } // 第一轮 oneof
+	int32 n2;                       // 第二轮 int32
+	string s2;                      // 第二轮 string
+	map<string,int32> m2;           // 第二轮 map
+	list[int32] l2;                 // 第二轮 list
+	oneof o2 { int32 a; string b; } // 第二轮 oneof（与 o1 分支同名）
+	int32 n3;                       // 第三轮 int32
+	string s3;                      // 第三轮 string
+	map<string,int32> m3;           // 第三轮 map
+	list[int32] l3;                 // 第三轮 list
+	oneof o3 { int32 a; string b; } // 第三轮 oneof
+	binary b1;                      // binary 第 1 组
+	binary b2;                      // binary 第 2 组
+	binary b3;                      // binary 第 3 组
 }
 
-%% --- [TEST-MULTI-ONEOF] five consecutive oneof fields -------------------------
+%% --- [TEST-MULTI-ONEOF] 五个连续 oneof ---------------------------------------
 
+%% 相邻 oneof 中间夹标量，验证 OneofTag 与各分支临时变量在多个 oneof 之间不串
 tMultiOneof {
-	oneof a { int32 x; string y; }
-	int32 g1;
-	oneof b { int32 x; string y; binary z; }
-	int32 g2;
-	oneof c { int32 x; phoneNumber p; }
-	int32 g3;
-	oneof d { comboLeaf l; list[int32] ids; }
-	int32 g4;
-	oneof e { string s; int32 x; }
+	oneof a { int32 x; string y; }              // 1 号 oneof
+	int32 g1;                                   // 分隔标量
+	oneof b { int32 x; string y; binary z; }    // 2 号 oneof，多一个 binary 分支
+	int32 g2;                                   // 分隔标量
+	oneof c { int32 x; phoneNumber p; }         // 3 号 oneof，含 record 分支
+	int32 g3;                                   // 分隔标量
+	oneof d { comboLeaf l; list[int32] ids; }   // 4 号 oneof，含 record 与列表分支
+	int32 g4;                                   // 分隔标量
+	oneof e { string s; int32 x; }              // 5 号 oneof
 }
 
-%% --- [TEST-EMPTY] empty containers / undefined-like values --------------------
+%% --- [TEST-EMPTY] 空容器 / 空值 ----------------------------------------------
 
+%% 全部留空时的编码，验证长度前缀写 0 而不是跳过
 tEmptyEdge {
-	map<string,int32> empty_map;
-	list[int32] empty_list;
-	list[string] empty_strs;
-	binary empty_bin;
-	string empty_str;
+	map<string,int32> empty_map;    // 空 map
+	list[int32] empty_list;         // 空 int32 列表
+	list[string] empty_strs;        // 空字符串列表
+	binary empty_bin;               // 空 binary
+	string empty_str;               // 空字符串
 	oneof none {
-		int32 x;
-		string y;
-	}
-	phoneNumber empty_phone;
-	comboLeaf empty_leaf;
+		int32 x;                    // 未选中的分支
+		string y;                   // 未选中的分支
+	}    %% 未选中的 oneof
+	phoneNumber empty_phone;        // 全默认值的 record
+	comboLeaf empty_leaf;           // 全默认值的 record
 }
 
-%% --- [TEST-SCALAR-RUN] adjacent same-type groups ------------------------------
+%% --- [TEST-SCALAR-RUN] 相邻同类型成组 ----------------------------------------
 
+%% 三组同类型字段挨在一起，验证同名类型的临时变量按组递增
 tScalarRun {
-	int32 a1;
-	int32 a2;
-	int32 a3;
-	string b1;
-	string b2;
-	string b3;
-	map<string,int32> c1;
-	map<string,int32> c2;
-	map<string,int32> c3;
+	int32 a1;                       // int32 第 1 组
+	int32 a2;                       // int32 第 2 组
+	int32 a3;                       // int32 第 3 组
+	string b1;                      // string 第 1 组
+	string b2;                      // string 第 2 组
+	string b3;                      // string 第 3 组
+	map<string,int32> c1;           // map 第 1 组
+	map<string,int32> c2;           // map 第 2 组
+	map<string,int32> c3;           // map 第 3 组
 }
 
-%% --- [TEST-VAR] tRepeatAll - MUST BE LAST IN THIS FILE -----------------------
-%% Same message: each type appears >=3 times (adjacent and non-adjacent).
-%% Exercises codegen index counters: Len1/Len2..., LeftBin3/4..., V1/V2..., MapBin...
+%% --- [TEST-VAR] tRepeatAll - 必须放在本文件最后 ------------------------------
+%% 同一个协议里每种类型至少出现 3 次（相邻 + 隔开），专门压生成代码的索引计数器：
+%% Len1/Len2…、LeftBin3/4…、V1/V2…、MapBin…
+%% 下面的分组注释就是这些字段的说明：每组都表示「同一类型重复 N 次」。
 tRepeatAll {
-	// bool x3 adjacent
+	// bool 连续 ×3
 	bool b1;
 	bool b2;
 	bool b3;
 
-	// int32 x4: three adjacent, one after string gap
+	// int32 ×4：三个相邻 + 隔一个 string 再来一个，验证计数器跨字段继续累加
 	int32 i32_1;
 	int32 i32_2;
 	int32 i32_3;
-	string gap_a;
+	string gap_a;                   // 分隔字段
 	int32 i32_4;
 
-	// int8/uint8/int16/uint16 x3 each, interleaved
+	// int8 / uint8 / int16 / uint16 各 ×3，交错排布
 	int8 i8_1;
 	int8 i8_2;
 	uint8 u8_1;
@@ -203,31 +218,33 @@ tRepeatAll {
 	int16 i16_2;
 	int16 i16_3;
 	uint16 u16_1;
-	string gap_b;
+	string gap_b;                   // 分隔字段
 	uint16 u16_2;
 	uint16 u16_3;
 
-	// int32 x3 again (counter continues from earlier int32 fields)
+	// int32 再来 ×3（计数器接着前面的 int32 继续走）
 	int32 i32_5;
 	int32 i32_6;
 	int32 i32_7;
 
+	// uint32 / int64 / uint64 各 ×3，中间插分隔字段
 	uint32 u32_1;
 	uint32 u32_2;
 	uint32 u32_3;
 	int64 i64_1;
 	int64 i64_2;
-	string gap_c;
+	string gap_c;                   // 分隔字段
 	int64 i64_3;
 	uint64 u64_1;
 	uint64 u64_2;
 	uint64 u64_3;
 
+	// 变长整数 / 数值 / 浮点 各 ×3
 	integer inte_1;
 	integer inte_2;
 	integer inte_3;
 	number num_1;
-	string gap_d;
+	string gap_d;                   // 分隔字段
 	number num_2;
 	number num_3;
 	float flt_1;
@@ -237,29 +254,35 @@ tRepeatAll {
 	double dbl_2;
 	double dbl_3;
 
+	// string ×4：三个相邻 + 隔一个 int32 再来一个
 	string str_1;
 	string str_2;
 	string str_3;
-	int32 gap_e;
+	int32 gap_e;                    // 分隔字段
 	string str_4;
 
+	// binary ×3
 	binary bin_1;
 	binary bin_2;
 	binary bin_3;
 
+	// record ×3
 	union uni_1;
 	union uni_2;
 	union uni_3;
 
+	// list[int32] ×3
 	list[int32] li32_1;
 	list[int32] li32_2;
 	list[int32] li32_3;
 
+	// list[string] ×3，中间隔一个标量
 	list[string] lstr_1;
-	int32 gap_f;
+	int32 gap_f;                    // 分隔字段
 	list[string] lstr_2;
 	list[string] lstr_3;
 
+	// list[binary] / list[bool] / list[integer] / list[number] 各 ×3
 	list[binary] lbin_1;
 	list[binary] lbin_2;
 	list[binary] lbin_3;
@@ -273,21 +296,24 @@ tRepeatAll {
 	list[number] lnum_2;
 	list[number] lnum_3;
 
+	// list[record] ×3，中间隔一个标量
 	list[phoneNumber] lph_1;
 	list[phoneNumber] lph_2;
-	string gap_g;
+	string gap_g;                   // 分隔字段
 	list[phoneNumber] lph_3;
 
+	// list[comboLeaf] ×3
 	list[comboLeaf] lleaf_1;
 	list[comboLeaf] lleaf_2;
 	list[comboLeaf] lleaf_3;
 
+	// map ×3（四种键值组合各一组）
 	map<string,int32> ms_i_1;
 	map<string,int32> ms_i_2;
 	map<string,int32> ms_i_3;
 
 	map<int32,string> mi_s_1;
-	int32 gap_h;
+	int32 gap_h;                    // 分隔字段
 	map<int32,string> mi_s_2;
 	map<int32,string> mi_s_3;
 
@@ -312,30 +338,32 @@ tRepeatAll {
 	map<int32,comboLeaf> mi_l_2;
 	map<int32,comboLeaf> mi_l_3;
 
-	// oneof x3 with repeated branch names (like toneof item/item2)
+	// oneof ×3，分支名故意重复（gold/coupon 在 pick1、pick2 里各有一份）
 	oneof pick1 {
-		int32 gold;
-		string coupon;
-		binary voucher;
-	}
-	int32 gap_i;
+		int32 gold;                      %% 注释oneof
+		string coupon;            %% 注释oneof
+		binary voucher;                  // 券码二进制，验证同一 oneof 里混类型
+	}    %% 注释pick1
+	int32 gap_i;                    // 分隔字段
 	oneof pick2 {
-		int32 gold;
-		string coupon;
-		phoneNumber phone;
-	}
-	string gap_j;
+		int32 gold;                     // 与 pick1 同名分支
+		string coupon;                  // 与 pick1 同名分支
+		phoneNumber phone;      %% 注释phone
+	}    %% 奖励二（与 pick1 分支名重复）
+	string gap_j;                   // 分隔字段
 	oneof pick3 {
-		int32 gold;
-		comboLeaf leaf;
-		list[int32] ids;
-	}
+		int32 gold;                     // 金币分支
+		comboLeaf leaf;                 // 记录分支
+		list[int32] ids;                // 列表分支
+	}    %% 奖励三
 
+	// record ×3，中间隔一个标量
 	phoneNumber ph_1;
 	phoneNumber ph_2;
-	string gap_k;
+	string gap_k;                   // 分隔字段
 	phoneNumber ph_3;
 
+	// 复合 record ×3（每种各三条）
 	comboLeaf leaf_1;
 	comboLeaf leaf_2;
 	comboLeaf leaf_3;

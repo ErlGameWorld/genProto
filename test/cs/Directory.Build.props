@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <!-- 同一目录下有三个 csproj，默认都用 obj/，生成的 AssemblyAttributes 会互相覆盖，
+         导致 dotnet run 跑的是上一次构建的入口。按项目名分开。 -->
+    <BaseIntermediateOutputPath>obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <!-- obj 分了子目录以后，别的项目的 obj 仍在默认 glob（**/*.cs）范围内，
+         会被当源码一起编译（同一份 AssemblyInfo 出现两次），所以整体排除。 -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,9 +1,21 @@
+%% ============================================================================
+%% 0_test.mpdf - 基础类型矩阵
+%%
+%% 每个协议只覆盖一种类型（或一类组合），用来逐字段校验四语言编解码一致：
+%%   标量    tbool / tint8 .. tuint64 / tinteger / tnumber / tfloat / tdouble / tstring
+%%   列表    tlistbool .. tlistunion（每种元素类型一个）
+%%   复合    tbinary / tmap / toneof / testnull / allType
+%%
+%% 本文件是其他三个模块的公共依赖：1_error / 2_combo / 3_bench 都 import 它。
+%% ============================================================================
+
 %% 测试协议 注释可以用 %% 也可以用 //
 test {
-	string aa;
+	string aa;              // 唯一字段：验证只有一个成员的最小协议
 }
 
 // phoneNumber info
+%% 被 person / tmap / toneof 反复引用的叶子记录，是「嵌套 record」的最小样例
 phoneNumber{
     test number;   //电话号码
     int32 type;    //类型
@@ -20,252 +32,320 @@ person{
 }
 
 %% addressBook info
+%% 两个 list[person]：验证 record 列表，以及同类型多列表不串值
 addressBook {
-    list[person] person;
-	list[person] other;
+    list[person] person;    // 人员列表
+	list[person] other;     // 第二个人员列表（内容与上一字段独立）
 }
 
+%% 被 allType / tlistunion 复用的普通记录，字段故意做成「一复杂一简单」
 union{
-    string test;
-    int32 type;
+    string test;    // 字符串载荷
+    int32 type;     // 类型标记，配合 test 判断载荷怎么解释
 }
 
+%% ----------------------------------------------------------------------------
+%% 标量：每种位宽 / 符号各一个协议
+%% ----------------------------------------------------------------------------
+
+%% 布尔标量
 tbool{
-    bool flag;
+    bool flag;      // 真 / 假
 }
 
+%% int8（有符号 1 字节）
 tint8{
-    int8 int1;
-    int8 int2;
+    int8 int1;      // int8 值1
+    int8 int2;      // int8 值2（验证同类型多字段互不影响）
 }
 
+%% uint8（无符号 1 字节）
 tuint8{
-    uint8 int1;
-    uint8 int2;
+    uint8 int1;     // uint8 值1
+    uint8 int2;     // uint8 值2
 }
 
+%% int16（有符号 2 字节，大端）
 tint16{
-    int16 int1;
-    int16 int2;
+    int16 int1;     // int16 值1
+    int16 int2;     // int16 值2
 }
 
+%% uint16（无符号 2 字节，大端）
 tuint16{
-    uint16 int1;
-    uint16 int2;
+    uint16 int1;    // uint16 值1
+    uint16 int2;    // uint16 值2
 }
 
+%% int32 ×10：连续同类型字段，验证临时变量按字段递增而不是复用
 tint32{
-    int32 int1;
-    int32 int2;
-    int32 int3;
-    int32 int4;
-    int32 int5;
-    int32 int6;
-    int32 int7;
-    int32 int8;
-    int32 int9;
-    int32 int10;
+    int32 int1;     // int32 值1
+    int32 int2;     // int32 值2
+    int32 int3;     // int32 值3
+    int32 int4;     // int32 值4
+    int32 int5;     // int32 值5
+    int32 int6;     // int32 值6
+    int32 int7;     // int32 值7
+    int32 int8;     // int32 值8
+    int32 int9;     // int32 值9
+    int32 int10;    // int32 值10
 }
 
+%% uint32（无符号 4 字节）
 tuint32{
-    uint32 int1;
-    uint32 int2;
+    uint32 int1;    // uint32 值1
+    uint32 int2;    // uint32 值2
 }
 
+%% int64（有符号 8 字节）
 tint64{
-    int64 int1;
-    int64 int2;
+    int64 int1;     // int64 值1
+    int64 int2;     // int64 值2
 }
 
+%% uint64（无符号 8 字节）
 tuint64{
-    uint64 int1;
-    uint64 int2;
+    uint64 int1;    // uint64 值1
+    uint64 int2;    // uint64 值2
 }
 
+%% integer ×8：变长整数（zigzag），和大端定宽的 intN 是两套编码
 tinteger{
-    integer int1;
-    integer int2;
-    integer int3;
-    integer int4;
-    integer int5;
-    integer int6;
-    integer int7;
-    integer int8;
+    integer int1;   // 变长整数 值1
+    integer int2;   // 变长整数 值2
+    integer int3;   // 变长整数 值3
+    integer int4;   // 变长整数 值4
+    integer int5;   // 变长整数 值5
+    integer int6;   // 变长整数 值6
+    integer int7;   // 变长整数 值7
+    integer int8;   // 变长整数 值8
 }
 
+%% number ×10：数值类型，整数/浮点自适应，和 integer 的区别在浮点也能装
 tnumber{
-    number int1;
-    number int2;
-    number int3;
-    number int4;
-    number int5;
-    number int6;
-    number int7;
-    number int8;
-    number float1;
-    number float2;
+    number int1;    // number 值1
+    number int2;    // number 值2
+    number int3;    // number 值3
+    number int4;    // number 值4
+    number int5;    // number 值5
+    number int6;    // number 值6
+    number int7;    // number 值7
+    number int8;    // number 值8
+    number float1;  // number 里存的浮点值1
+    number float2;  // number 里存的浮点值2
 }
 
+%% float（4 字节单精度）
 tfloat{
-    float int1;
-    float int2;
+    float int1;     // 单精度 值1
+    float int2;     // 单精度 值2
 }
 
+%% double（8 字节双精度）
 tdouble{
-    double int1;
-    double int2;
+    double int1;    // 双精度 值1
+    double int2;    // 双精度 值2
 }
 
+%% string：2 字节长度前缀 + UTF-8 字节，空串和非空都要能往返
 tstring{
-    string int1;
-    string int2;
+    string int1;    // 字符串 值1
+    string int2;    // 字符串 值2
 }
 
+%% ----------------------------------------------------------------------------
+%% 列表：每种元素类型一个协议，元素类型覆盖全
+%% ----------------------------------------------------------------------------
+
+%% list[bool]
 tlistbool{
-    list[bool] int1;
+    list[bool] int1;        // 布尔列表
 }
 
+%% list[int8]
 tlistint8{
-    list[int8] int1;
+    list[int8] int1;        // int8 列表
 }
 
+%% list[uint8]
 tlistuint8{
-    list[uint8] int1;
+    list[uint8] int1;       // uint8 列表
 }
 
+%% list[int16]
 tlistint16{
-    list[int16] int1;
+    list[int16] int1;       // int16 列表
 }
 
+%% list[uint16]
 tlistuint16{
-    list[uint16] int1;
+    list[uint16] int1;      // uint16 列表
 }
 
+%% list[int32]
 tlistint32{
-    list[int32] int1;
+    list[int32] int1;       // int32 列表
 }
 
+%% list[uint32]
 tlistuint32{
-    list[uint32] int1;
+    list[uint32] int1;      // uint32 列表
 }
 
+%% list[int64]
 tlistint64{
-    list[int64] int1;
+    list[int64] int1;       // int64 列表
 }
 
+%% list[uint64]
 tlistuint64{
-    list[uint64] int1;
+    list[uint64] int1;      // uint64 列表
 }
 
+%% list[integer]
 tlistinteger{
-    list[integer] int1;
+    list[integer] int1;     // 变长整数列表
 }
 
+%% list[number]
 tlistnumber{
-    list[number] int1;
+    list[number] int1;      // number 列表
 }
 
+%% list[float]
 tlistfloat{
-    list[float] int1;
+    list[float] int1;       // 单精度列表
 }
 
+%% list[double]
 tlistdouble{
-    list[double] int1;
+    list[double] int1;      // 双精度列表
 }
 
+%% list[string]
 tliststring{
-    list[string] int1;
+    list[string] int1;      // 字符串列表（含空串）
 }
 
+%% list[union]：元素是 record，验证列表嵌套记录
 tlistunion{
-    list[union] int1;
+    list[union] int1;       // union 记录列表
 }
+
+%% ----------------------------------------------------------------------------
+%% 复合
+%% ----------------------------------------------------------------------------
 
 %% 测试所有类型数据
+%% 56 个字段一次覆盖全部标量与列表类型，主要防「某个类型少写/多写导致后面整体错位」
 allType{
-    bool flag;
-    int8 v8;
-    uint8 uv8;
-    int16 v16;
-    uint16 uv16;
-    int32 v32;
-    uint32 uv32;
-    int64 v64;
-    uint64 uv64;
-    integer inte8;
-    integer uinte8;
-    integer inte16;
-    integer uinte16;
-    integer inte32;
-    integer uinte32;
-    integer inte64;
-    integer uinte64;
-    number num8;
-    number unum8;
-    number num16;
-    number unum16;
-    number num32;
-    number unum32;
-    number num64;
-    number unum64;
-    number numfloat;
-    number numdouble;
-    float f32;
-    double f64;
+    bool flag;                  // 标量 布尔
+    int8 v8;                    // 标量 有符号 8 位
+    uint8 uv8;                  // 标量 无符号 8 位
+    int16 v16;                  // 标量 有符号 16 位
+    uint16 uv16;                // 标量 无符号 16 位
+    int32 v32;                  // 标量 有符号 32 位
+    uint32 uv32;                // 标量 无符号 32 位
+    int64 v64;                  // 标量 有符号 64 位
+    uint64 uv64;                // 标量 无符号 64 位
+    integer inte8;              // 变长整数，值域同 int8
+    integer uinte8;             // 变长整数，值域同 uint8
+    integer inte16;             // 变长整数，值域同 int16
+    integer uinte16;            // 变长整数，值域同 uint16
+    integer inte32;             // 变长整数，值域同 int32
+    integer uinte32;            // 变长整数，值域同 uint32
+    integer inte64;             // 变长整数，值域同 int64
+    integer uinte64;            // 变长整数，值域同 uint64
+    number num8;                // 数值，整数形态，值域同 int8
+    number unum8;               // 数值，整数形态，值域同 uint8
+    number num16;               // 数值，整数形态，值域同 int16
+    number unum16;              // 数值，整数形态，值域同 uint16
+    number num32;               // 数值，整数形态，值域同 int32
+    number unum32;              // 数值，整数形态，值域同 uint32
+    number num64;               // 数值，整数形态，值域同 int64
+    number unum64;              // 数值，整数形态，值域同 uint64
+    number numfloat;            // 数值，浮点形态
+    number numdouble;           // 数值，双精度浮点形态
+    float f32;                  // 标量 单精度
+    double f64;                 // 标量 双精度
     string string1;             //英文
     string string2;             //汉字
-    union uval;
-    list[bool] lbool;
-    list[int8] lint8;
-    list[uint8] luint8;
-    list[int16] lint16;
-    list[uint16] luint16;
-    list[int32] lint32;
-    list[uint32] luint32;
-    list[int64] lint64;
-    list[uint64] luint64;
-    list[integer] linte8;
-    list[integer] linte16;
-    list[integer] linte32;
-    list[integer] linte64;
-    list[number] lnum8;
-    list[number] lnum16;
-    list[number] lnum32;
-    list[number] lnum64;
-    list[number] lnfloat32;
-    list[number] lnfloat64;
-    list[float]  lfloat;
-    list[double] ldouble;
-    list[string] lstring;
-    list[union] lunion;
+    union uval;                 // 嵌套 record
+    list[bool] lbool;           // bool 列表
+    list[int8] lint8;           // int8 列表
+    list[uint8] luint8;         // uint8 列表
+    list[int16] lint16;         // int16 列表
+    list[uint16] luint16;       // uint16 列表
+    list[int32] lint32;         // int32 列表
+    list[uint32] luint32;       // uint32 列表
+    list[int64] lint64;         // int64 列表
+    list[uint64] luint64;       // uint64 列表
+    list[integer] linte8;       // 变长整数列表，值域同 int8
+    list[integer] linte16;      // 变长整数列表，值域同 int16
+    list[integer] linte32;      // 变长整数列表，值域同 int32
+    list[integer] linte64;      // 变长整数列表，值域同 int64
+    list[number] lnum8;         // 数值列表，整数形态，值域同 int8
+    list[number] lnum16;        // 数值列表，整数形态，值域同 int16
+    list[number] lnum32;        // 数值列表，整数形态，值域同 int32
+    list[number] lnum64;        // 数值列表，整数形态，值域同 int64
+    list[number] lnfloat32;     // 数值列表，浮点形态（单精度量级）
+    list[number] lnfloat64;     // 数值列表，浮点形态（双精度量级）
+    list[float]  lfloat;        // 单精度列表
+    list[double] ldouble;       // 双精度列表
+    list[string] lstring;       // 字符串列表
+    list[union] lunion;         // record 列表
 }
 
+%% 空协议：一个字段都没有，验证空 record 也能正常编解码
 testnull {
 }
 
 %% binary / map / oneof 示例
+
+%% binary：原始字节串没有长度以外的解释，两种形态都要能往返
 tbinary {
-	binary data;
-	list[binary] chunks;
+	binary data;            // 单块二进制
+	list[binary] chunks;    // 二进制分片列表
 }
 
+%% map：三种键值组合，值既可以是标量也可以是 record
 tmap {
-	map<string,int32> attrs;
-	map<int32,string> names;
-	map<string,phoneNumber> phones;
+	map<string,int32> attrs;         // string -> int32
+	map<int32,string> names;         // int32 -> string
+	map<string,phoneNumber> phones;  // string -> record
 }
 
+%% oneof：两个互斥分支组，未选中的那组不占字节
 toneof {
-	int32 reason;
+	int32 reason;       // 固定字段，用来验证 oneof 不影响前后字段偏移
 	oneof item {
-		int32 gold;
-		string coupon;
-		phoneNumber phone;
-	}
+		int32 gold;         // 金币
+		string coupon;      // 券码
+		phoneNumber phone;  // 嵌套 record
+	}    %% 奖励一
 	oneof item2 {
-    	int32 gold;
-    	string coupon;
-    	phoneNumber phone;
-    }
-	string tip;
+    	int32 gold;         // 金币（与 item 分支同名，验证两组的 tag 不串）
+    	string coupon;      // 券码
+    	phoneNumber phone;  // 嵌套 record
+    }    %% 奖励二
+	string tip;         // 提示语
+}
+
+%% bytes：与 binary 完全同构的原始字节串，唯一区别是长度前缀 16 位 -> 32 位
+%% （上限从 65535 放宽到 4294967295），用来验证四语言对 32 位前缀的处理一致。
+tbytes {
+	bytes data;             // 单块原始字节，32 位长度前缀
+	list[bytes] chunks;     // 分片列表，每个元素同样 32 位前缀
+}
+
+%% bytes 在复合类型里的分支：map 的 value 与 oneof 的分支。
+%% 这两处的代码路径跟单字段 / list 不同（map 的 K/V 走 encodeValue/decodeValue，
+%% oneof 走 buildOneofEncode/Decode），此前没有协议用到，等于从没被执行过。
+tbytesmap {
+	map<string,bytes> blobs;    // key 16 位前缀 / value 32 位前缀，同一 map 内两种宽度
+	int32 code;                  // 固定字段，验证 oneof 不影响前后字段偏移
+	oneof payload {
+		int32 num;                 // 分支 1：标量
+		bytes blob;                // 分支 2：bytes
+	}
 }

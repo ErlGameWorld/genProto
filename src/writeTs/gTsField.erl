@@ -18,6 +18,7 @@
 	, {<<"number">>, <<"number">>, <<"0">>}
 	, {<<"string">>, <<"string">>, <<"\"\"">>}
 	, {<<"binary">>, <<"Uint8Array">>, <<"new Uint8Array()">>}
+	, {<<"bytes">>, <<"Uint8Array">>, <<"new Uint8Array()">>}
 ]).
 
 parseMapType(<<"map<", Rest/binary>>) ->

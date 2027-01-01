@@ -1,136 +1,141 @@
+import 0_test;
+import 2_combo;
+
 %% ============================================================================
-%% 3_bench.mpdf - cross-language encode/decode performance payloads (MsgId 3001+)
+%% 3_bench.mpdf - 跨语言编解码性能测试载荷（MsgId 段 3001+）
 %%
-%% Categories (bench_heavy.* in test/{erl,ts,cs,lua} + gpb):
-%%   scalar  - dense fixed/variable scalars
-%%   list    - large repeated scalars + records
-%%   map     - maps of scalar / record values
-%%   oneof   - multiple oneof fields
-%%   nested  - nested optional records
-%%   heavy   - mixed comprehensive payload (original)
+%% 按类别分组，对应 test/{erl,ts,cs,lua} 与 gpb 下的 bench_heavy.*：
+%%   scalar  - 密集定长/变长标量
+%%   list    - 大列表，标量元素 + 记录元素
+%%   map     - map，值是标量或记录
+%%   oneof   - 多个 oneof 字段
+%%   nested  - 嵌套可选记录
+%%   heavy   - 混合综合载荷（原有那组）
 %%
-%% Reuses phoneNumber (0_test) and comboLeaf (2_combo).
-%% Avoids nested list[list] / map-of-map / oneof-map (codegen limits).
+%% 复用 0_test 的 phoneNumber 与 2_combo 的 comboLeaf。
+%% 有意避开 list[list] / map 套 map / oneof 里放 map（代码生成当前不支持）。
 %% ============================================================================
 
-%% --- helper -------------------------------------------------------------------
+%% --- 辅助记录 ----------------------------------------------------------------
 
+%% 基准测试用的叶子记录：比 comboLeaf 多一个 binary，方便压字节串编解码
 benchLeaf {
-	int32 id;
-	string tag;
-	binary blob;
+	int32 id;               // 叶节点编号
+	string tag;             // 叶节点标签
+	binary blob;            // 附加二进制数据
 }
 
-%% --- category: scalar ---------------------------------------------------------
-%% Many scalar fields of different widths / string / binary.
+%% --- 类别：scalar -------------------------------------------------------------
+%% 多个不同位宽的标量 + 字符串 + binary，压「字段多、每个字段都很小」的场景
 
 tBenchScalar {
-	int32 a1;
-	int32 a2;
-	int32 a3;
-	int32 a4;
-	int32 a5;
-	int32 a6;
-	int32 a7;
-	int32 a8;
-	int64 b1;
-	int64 b2;
-	int64 b3;
-	int64 b4;
-	string s1;
-	string s2;
-	string s3;
-	string s4;
-	binary p1;
-	binary p2;
-	binary p3;
-	binary p4;
-	bool f1;
-	bool f2;
-	float f3;
-	double f4;
+	int32 a1;               // int32 第 1 个
+	int32 a2;               // int32 第 2 个
+	int32 a3;               // int32 第 3 个
+	int32 a4;               // int32 第 4 个
+	int32 a5;               // int32 第 5 个
+	int32 a6;               // int32 第 6 个
+	int32 a7;               // int32 第 7 个
+	int32 a8;               // int32 第 8 个
+	int64 b1;               // int64 第 1 个
+	int64 b2;               // int64 第 2 个
+	int64 b3;               // int64 第 3 个
+	int64 b4;               // int64 第 4 个
+	string s1;              // 字符串 第 1 个
+	string s2;              // 字符串 第 2 个
+	string s3;              // 字符串 第 3 个
+	string s4;              // 字符串 第 4 个
+	binary p1;              // binary 第 1 个
+	binary p2;              // binary 第 2 个
+	binary p3;              // binary 第 3 个
+	binary p4;              // binary 第 4 个
+	bool f1;                // 布尔第 1 个
+	bool f2;                // 布尔第 2 个
+	float f3;               // 单精度
+	double f4;              // 双精度
 }
 
-%% --- category: list -----------------------------------------------------------
-%% Large lists: int32 / string / binary / record.
+%% --- 类别：list ---------------------------------------------------------------
+%% 大列表：int32 / string / binary / 记录，压「长度前缀 + 循环解码」
 
 tBenchList {
-	list[int32] scores;
-	list[string] labels;
-	list[binary] chunks;
-	list[benchLeaf] items;
-	list[comboLeaf] extras;
+	list[int32] scores;     // 大 int32 列表
+	list[string] labels;    // 字符串列表
+	list[binary] chunks;    // binary 列表
+	list[benchLeaf] items;  // 记录列表（本文件的叶子）
+	list[comboLeaf] extras; // 记录列表（2_combo 的叶子）
 }
 
-%% --- category: map ------------------------------------------------------------
-%% Maps: string->int32, int32->string, string->record.
+%% --- 类别：map ----------------------------------------------------------------
+%% 三种键值组合，值是标量或记录
 
 tBenchMap {
-	map<string,int32> attrs;
-	map<int32,string> rev;
-	map<string,benchLeaf> lookup;
-	map<string,phoneNumber> phones;
-	map<string,string> tags;
+	map<string,int32> attrs;            // string -> int32
+	map<int32,string> rev;              // int32 -> string
+	map<string,benchLeaf> lookup;       // string -> 记录
+	map<string,phoneNumber> phones;     // string -> 记录（0_test 的）
+	map<string,string> tags;            // string -> string
 }
 
-%% --- category: oneof ----------------------------------------------------------
-%% Several oneof fields with scalar / string / record branches.
+%% --- 类别：oneof --------------------------------------------------------------
+%% 三个 oneof 字段，分支覆盖标量 / 字符串 / 记录
 
 tBenchOneof {
-	int32 seq;
+	int32 seq;              // 序号，固定字段
 	oneof reward {
-		int32 gold;
-		string coupon;
-		benchLeaf leaf;
-		phoneNumber phone;
-	}
+		int32 gold;         // 金币分支
+		string coupon;      // 券码分支
+		benchLeaf leaf;     // 记录分支
+		phoneNumber phone;  // 记录分支
+	}    %% 奖励
 	oneof meta {
-		int32 code;
-		string note;
-	}
+		int32 code;         // 状态码分支
+		string note;        // 备注分支
+	}    %% 元信息
 	oneof payload {
-		binary raw;
-		string text;
-		benchLeaf blob;
-	}
-	string tip;
+		binary raw;         // 原始字节分支
+		string text;        // 文本分支
+		benchLeaf blob;     // 记录分支
+	}    %% 载荷
+	string tip;             // 提示语，验证 oneof 之后的字段偏移
 }
 
-%% --- category: nested ---------------------------------------------------------
-%% Nested optional records + lists of nests.
+%% --- 类别：nested -------------------------------------------------------------
+%% 嵌套可选记录 + 记录列表
 
 tBenchNested {
-	benchLeaf root;
-	phoneNumber contact;
-	comboLeaf leaf;
-	list[benchLeaf] children;
-	list[phoneNumber] contacts;
+	benchLeaf root;                 // 单条记录
+	phoneNumber contact;            // 另一模块的单条记录
+	comboLeaf leaf;                 // 第三模块的单条记录
+	list[benchLeaf] children;       // 记录列表
+	list[phoneNumber] contacts;     // 记录列表
 }
 
-%% --- category: heavy (comprehensive mix) --------------------------------------
+%% --- 类别：heavy（综合混合） --------------------------------------------------
 
+%% 所有类别混在一个协议里，是基准测试的主载荷
 tBenchHeavy {
-	int32 seq;
-	string title;
-	benchLeaf root;
-	list[benchLeaf] items;
-	list[int32] scores;
-	list[string] labels;
-	list[binary] chunks;
-	map<string,int32> attrs;
-	map<int32,string> rev;
-	map<string,benchLeaf> lookup;
-	map<string,phoneNumber> phones;
+	int32 seq;                              // 序号
+	string title;                           // 标题
+	benchLeaf root;                         // 单条记录
+	list[benchLeaf] items;                  // 记录列表
+	list[int32] scores;                     // 标量列表
+	list[string] labels;                    // 字符串列表
+	list[binary] chunks;                    // binary 列表
+	map<string,int32> attrs;                // string -> int32
+	map<int32,string> rev;                  // int32 -> string
+	map<string,benchLeaf> lookup;           // string -> 记录
+	map<string,phoneNumber> phones;         // string -> 记录
 	oneof reward {
-		int32 gold;
-		string coupon;
-		benchLeaf leaf;
-		phoneNumber phone;
-	}
+		int32 gold;                         // 金币分支
+		string coupon;                      // 券码分支
+		benchLeaf leaf;                     // 记录分支
+		phoneNumber phone;                  // 记录分支
+	}    %% 奖励
 	oneof meta {
-		int32 code;
-		string note;
-	}
-	binary payload;
-	list[comboLeaf] extras;
+		int32 code;                         // 状态码分支
+		string note;                        // 备注分支
+	}    %% 元信息
+	binary payload;                         // 大块二进制
+	list[comboLeaf] extras;                 // 记录列表（2_combo 的叶子）
 }

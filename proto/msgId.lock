@@ -1,0 +1,96 @@
+%% proto 协议号 / 错误码账本 —— 由 genProto 自动维护，请勿手改
+%% 两个 term: 协议 [{Name, Id}, ...]  错误码 [{Name, Id}, ...]
+%% 直接读取: {ok, [MsgIdList, ErrCodeList]} = file:consult("msgId.lock").
+%% 条目按模块分段排布(段头只是注释)：新协议写在所属模块那一段末尾，
+%% 所以并行开发不同模块时改的是不同段落，git 不容易冲突。
+%% 已入账的 id 永远不变；账本里没有的名字取当前最大 id + 1；id 不回收。
+%% 行尾标 %% unused 的条目本次构建里没出现，但 id 仍然占着。
+%% 删掉整个文件 = 按模块顺序重新编号(破坏性变更，客户端服务端要一起发)。
+%% ------------------------------ 协议 ------------------------------
+[
+    %% @module 0_test
+
+    {<<"test">>, 1},
+    {<<"phoneNumber">>, 2},
+    {<<"person">>, 3},
+    {<<"addressBook">>, 4},
+    {<<"union">>, 5},
+    {<<"tbool">>, 6},
+    {<<"tint8">>, 7},
+    {<<"tuint8">>, 8},
+    {<<"tint16">>, 9},
+    {<<"tuint16">>, 10},
+    {<<"tint32">>, 11},
+    {<<"tuint32">>, 12},
+    {<<"tint64">>, 13},
+    {<<"tuint64">>, 14},
+    {<<"tinteger">>, 15},
+    {<<"tnumber">>, 16},
+    {<<"tfloat">>, 17},
+    {<<"tdouble">>, 18},
+    {<<"tstring">>, 19},
+    {<<"tlistbool">>, 20},
+    {<<"tlistint8">>, 21},
+    {<<"tlistuint8">>, 22},
+    {<<"tlistint16">>, 23},
+    {<<"tlistuint16">>, 24},
+    {<<"tlistint32">>, 25},
+    {<<"tlistuint32">>, 26},
+    {<<"tlistint64">>, 27},
+    {<<"tlistuint64">>, 28},
+    {<<"tlistinteger">>, 29},
+    {<<"tlistnumber">>, 30},
+    {<<"tlistfloat">>, 31},
+    {<<"tlistdouble">>, 32},
+    {<<"tliststring">>, 33},
+    {<<"tlistunion">>, 34},
+    {<<"allType">>, 35},
+    {<<"testnull">>, 36},
+    {<<"tbinary">>, 37},
+    {<<"tmap">>, 38},
+    {<<"toneof">>, 39},
+    {<<"tbytes">>, 60},
+    {<<"tbytesmap">>, 61},
+    %% @module 1_error
+
+    {<<"person1">>, 40},
+    %% @module 2_combo
+
+    {<<"comboLeaf">>, 41},
+    {<<"comboNode">>, 42},
+    {<<"comboWrap">>, 43},
+    {<<"tMapMatrix">>, 44},
+    {<<"tListMatrix">>, 45},
+    {<<"tOneofMatrix">>, 46},
+    {<<"tNestDeep">>, 47},
+    {<<"tInterleave">>, 48},
+    {<<"tMultiOneof">>, 49},
+    {<<"tEmptyEdge">>, 50},
+    {<<"tScalarRun">>, 51},
+    {<<"tRepeatAll">>, 52},
+    %% @module 3_bench
+
+    {<<"benchLeaf">>, 53},
+    {<<"tBenchScalar">>, 54},
+    {<<"tBenchList">>, 55},
+    {<<"tBenchMap">>, 56},
+    {<<"tBenchOneof">>, 57},
+    {<<"tBenchNested">>, 58},
+    {<<"tBenchHeavy">>, 59}
+].
+
+%% ----------------------------- 错误码 -----------------------------
+[
+    %% @module 0_test
+
+    {<<"ERR1">>, 1},
+    {<<"ERR2">>, 2},
+    {<<"ERR3">>, 3},
+    {<<"ERR4">>, 4},
+    {<<"ERR5">>, 5},
+    {<<"ERR7">>, 6},
+    {<<"ERR8">>, 7},
+    %% @module 1_error
+
+    {<<"ERR6">>, 351}
+].

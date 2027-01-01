@@ -13,6 +13,7 @@ byteArray.write_int8(0);
 
 console.log("int8 测试:");
 console.log("write_int8(-128) →", byteArray.getBytesAsArray().slice(0, 4));
+byteArray.position = 0;
 console.log("read_int8() →", byteArray.read_int8());
 console.log("read_int8() →", byteArray.read_int8());
 console.log("read_int8() →", byteArray.read_int8());

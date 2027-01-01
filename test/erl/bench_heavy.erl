@@ -32,9 +32,11 @@ run() ->
       end, Results),
    ok.
 
-run_case(#{category := Cat, message := Msg, msgId := MsgId, sample := Sample}, Iters) ->
-   ok = verify(MsgId, Sample),
+run_case(#{category := Cat, message := Msg, sample := Sample}, Iters) ->
+   %% msgId 由账本分配，别在用例里硬编码；直接从编码结果的包头读出来
    Body = encode_body(Sample),
+   <<MsgId:16/big, _/binary>> = iolist_to_binary(protoMsg:encodeBin(Sample)),
+   ok = verify(MsgId, Sample),
    warmup(Sample, Body, MsgId, ?WARMUP),
    {EncUs, Body2} = timed_encode(Sample, Iters),
    {DecUs, _} = timed_decode(Body2, MsgId, Iters),

@@ -60,8 +60,132 @@ namespace GenProto
             };
         }
 
+        // integer: tag (8/16/32/64) + fixed-width payload, the same layout as Erl/TS/Lua.
+        // Writing it as a bare int64 would make C# the only language without the tag.
+        public static void WriteInteger(this EndianBinaryWriter binaryWriter, long value)
+        {
+            if (value >= sbyte.MinValue && value <= sbyte.MaxValue)
+            {
+                binaryWriter.Write((byte)8);
+                binaryWriter.Write((sbyte)value);
+            }
+            else if (value >= short.MinValue && value <= short.MaxValue)
+            {
+                binaryWriter.Write((byte)16);
+                binaryWriter.Write((short)value);
+            }
+            else if (value >= int.MinValue && value <= int.MaxValue)
+            {
+                binaryWriter.Write((byte)32);
+                binaryWriter.Write((int)value);
+            }
+            else
+            {
+                binaryWriter.Write((byte)64);
+                binaryWriter.Write(value);
+            }
+        }
+
+        public static long ReadInteger(this EndianBinaryReader binaryReader)
+        {
+            switch (binaryReader.ReadByte())
+            {
+                case 8: return binaryReader.ReadSByte();
+                case 16: return binaryReader.ReadInt16();
+                case 32: return binaryReader.ReadInt32();
+                case 64: return binaryReader.ReadInt64();
+                default: throw new InvalidOperationException("invalid integer tag");
+            }
+        }
+
+        // number: whole values inside int64 reuse the integer layout, others pick float32
+        // only when the value survives the round-trip, otherwise double
+        public static void WriteNumber(this EndianBinaryWriter binaryWriter, double value)
+        {
+            if (Math.Floor(value) == value && value >= -9223372036854775808.0 && value < 9223372036854775808.0)
+            {
+                binaryWriter.WriteInteger((long)value);
+            }
+            else if ((float)value == value)
+            {
+                binaryWriter.Write((byte)33);
+                binaryWriter.Write((float)value);
+            }
+            else
+            {
+                binaryWriter.Write((byte)65);
+                binaryWriter.Write(value);
+            }
+        }
+
+        public static double ReadNumber(this EndianBinaryReader binaryReader)
+        {
+            switch (binaryReader.ReadByte())
+            {
+                case 8: return binaryReader.ReadSByte();
+                case 16: return binaryReader.ReadInt16();
+                case 32: return binaryReader.ReadInt32();
+                case 64: return binaryReader.ReadInt64();
+                case 33: return binaryReader.ReadSingle();
+                case 65: return binaryReader.ReadDouble();
+                default: throw new InvalidOperationException("invalid number tag");
+            }
+        }
+
+        public static void WriteIntegerList(this EndianBinaryWriter binaryWriter, List<long> list)
+        {
+            var length = (ushort)(list?.Count ?? 0);
+            binaryWriter.Write(length);
+            if (list == null) return;
+            for (var idx = 0; idx < length; idx++)
+            {
+                binaryWriter.WriteInteger(list[idx]);
+            }
+        }
+
+        public static List<long> ReadIntegerList(this EndianBinaryReader binaryReader)
+        {
+            var length = binaryReader.ReadUInt16();
+            var list = new List<long>(length);
+            for (var idx = 0; idx < length; idx++)
+            {
+                list.Add(binaryReader.ReadInteger());
+            }
+            return list;
+        }
+
+        public static void WriteNumberList(this EndianBinaryWriter binaryWriter, List<double> list)
+        {
+            var length = (ushort)(list?.Count ?? 0);
+            binaryWriter.Write(length);
+            if (list == null) return;
+            for (var idx = 0; idx < length; idx++)
+            {
+                binaryWriter.WriteNumber(list[idx]);
+            }
+        }
+
+        public static List<double> ReadNumberList(this EndianBinaryReader binaryReader)
+        {
+            var length = binaryReader.ReadUInt16();
+            var list = new List<double>(length);
+            for (var idx = 0; idx < length; idx++)
+            {
+                list.Add(binaryReader.ReadNumber());
+            }
+            return list;
+        }
+
         public static void WriteValue<T>(this EndianBinaryWriter binaryWriter, T value)
         {
+            if (value == null)
+            {
+                // null string / byte[] still needs its length prefix, otherwise the reader
+                // consumes the next field's bytes and everything after it is shifted
+                binaryWriter.Write((ushort)0);
+                return;
+            }
+
             switch (value)
             {
                 case bool boolValue:
@@ -132,6 +256,13 @@ namespace GenProto
                     break;
                 }
             }
+        }
+
+        /// <summary>A null List must still write the length prefix, otherwise ReadValue&lt;T&gt;(out List&lt;T&gt;) reads past it
+        /// and every following field is shifted (this happens whenever a leaf node has no children).</summary>
+        public static void WriteValue<T>(this EndianBinaryWriter binaryWriter, List<T> value)
+        {
+            binaryWriter.WriteList(value);
         }
 
 
@@ -230,7 +361,7 @@ namespace GenProto
 
         public static void ReadValue(this EndianBinaryReader binaryReader, out List<string> outList, BasicTypeEnum basicTypeEnum)
         {
-            outList = null;
+            outList = new List<string>();
             var length = binaryReader.ReadUInt16();
             if (length <= 0)
             {
@@ -247,7 +378,7 @@ namespace GenProto
 
         public static void ReadValue(this EndianBinaryReader binaryReader, out List<byte[]> outList, BasicTypeEnum basicTypeEnum)
         {
-            outList = null;
+            outList = new List<byte[]>();
             var length = binaryReader.ReadUInt16();
             if (length <= 0)
             {
@@ -264,8 +395,8 @@ namespace GenProto
 
         public static void ReadValue<T>(this EndianBinaryReader binaryReader, out List<T> outList, BasicTypeEnum basicTypeEnum) where T : new()
         {
-            outList = default;
-            IList list = default;
+            outList = new List<T>();
+            IList list = outList;
 
             var length = binaryReader.ReadUInt16();
             if (length <= 0)

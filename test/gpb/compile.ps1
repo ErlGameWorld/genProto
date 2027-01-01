@@ -4,6 +4,16 @@ $GpbDir = $PSScriptRoot
 $Vendor = Join-Path $GpbDir "vendor"
 $ProtoDir = Join-Path $GpbDir "proto"
 $GenDir = Join-Path $GpbDir "generated"
+# ignore_wellknown_types_directory is mandatory, not optional hardening:
+# gpb hard-requires priv/proto3 (sanity_check_installation_wellknown_proto3)
+# and resolves it from _build/default/lib/gpb/priv. rebar3 normally symlinks
+# _build/default/lib/gpb to the vendor root, so that path is only valid when
+# the checkout was built in place -- after a fresh clone or after copying the
+# vendor dir across drives (E: -> F:), _build/default/lib/gpb/priv is an EMPTY
+# directory and gpb_compile:file/2 aborts before generating anything.
+# Turning the option off is harmless here: it only controls whether priv/proto3
+# is added to the include path, and bench_heavy.proto imports no
+# google/protobuf/* well-known types.
 $GpbEbin = Join-Path $Vendor "_build\default\lib\gpb\ebin"
 $GpbInclude = Join-Path $Vendor "include"
 
@@ -32,6 +42,7 @@ try {
         Opts = [
             {module_name_suffix, ""_pb""},
             {strings_as_binaries, true},
+            {ignore_wellknown_types_directory, true},
             {o_erl, ""$(($GenDir -replace '\\','/'))""},
             {o_hrl, ""$(($GenDir -replace '\\','/'))""}
         ],

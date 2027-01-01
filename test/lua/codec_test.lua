@@ -30,6 +30,12 @@ local function decode_body(msgId, body)
    elseif msgId == 37 then
       local m = tbinary()
       m:decode(ba)
+   elseif msgId == 60 then
+      local m = tbytes()
+      m:decode(ba)
+   elseif msgId == 61 then
+      local m = tbytesmap()
+      m:decode(ba)
    elseif msgId == 38 then
       local m = tmap()
       m:decode(ba)
@@ -72,6 +78,55 @@ local function round_trip()
    body = encode_body(39, function(ba) to:encode(ba) end)
    decode_body(39, body)
    print('  [lua round-trip] toneof_gold_nil ok')
+
+   -- bytes: 与 binary 同构, 仅长度前缀 16 -> 32 位
+   local tb = tbytes()
+   tb.data = '\1\2\3'
+   tb.chunks = { '\4\5', '\6' }
+   body = encode_body(60, function(ba) tb:encode(ba) end)
+   -- 4+3 + 2 + (4+2) + (4+1)
+   assert(#body == 20, 'tbytes body size ' .. #body)
+   decode_body(60, body)
+   print('  [lua round-trip] tbytes_basic ok')
+
+   -- map<string,bytes> + oneof 里的 bytes 分支（进 vectors，所以 map 只用 1 项）
+   local tbm = tbytesmap()
+   tbm.blobs = { k1 = '\10\20' }
+   tbm.code = 7
+   tbm.payload = { 2, '\30\40\50' }      -- tag 2 = blob
+   body = encode_body(61, function(ba) tbm:encode(ba) end)
+   -- map: 2 + (2+2) + (4+2) = 12 | code: 4 | oneof: 1 + (4+3) = 8
+   assert(#body == 24, 'tbytesmap body size ' .. #body)
+   decode_body(61, body)
+   print('  [lua round-trip] tbytesmap_basic ok')
+end
+
+-- map<string,bytes> 与 oneof 里的 bytes 分支：多元素 map + 三种 oneof 形态。
+-- 不进 vectors：Lua 的 map 遍历顺序（pairs）与其他语言不同，多元素无法逐字节比。
+local function bytesmap_multi()
+   local blobs = { b = '\1\2', a = '', c = '\3\4\5\6' }
+   for _, payload in ipairs({ { 2, '\9\8\7' }, { 1, 42 }, nil }) do
+      local m = tbytesmap()
+      m.blobs = blobs
+      m.code = 7
+      m.payload = payload
+      local body = encode_body(61, function(ba) m:encode(ba) end)
+      decode_body(61, body)
+   end
+   print('  [lua bytesmap] map 3 项 + oneof(num/blob/nil) ok')
+end
+
+-- bytes 的 32 位前缀要突破 string/binary 的 65535 上限（不进 vectors, 避免 hex 体积）
+local function bytes_over16()
+   local big = string.rep('\0\255', 35000)   -- 70000 B
+   local tb = tbytes()
+   tb.data = big
+   tb.chunks = { big, '' }
+   local body = encode_body(60, function(ba) tb:encode(ba) end)
+   -- (4+70000) + 2 + (4+70000) + (4+0)
+   assert(#body == 140014, 'bytes>65535 size ' .. #body)
+   assert(#tb.data == 70000)
+   print('  [lua bytes>65535] ' .. #body .. ' B ok')
 end
 
 local function load_vectors()
@@ -106,6 +161,8 @@ end
 
 print('codec_test.lua')
 round_trip()
+bytes_over16()
+bytesmap_multi()
 load_vectors()
 export_cross()
 print('codec_test.lua: all ok')

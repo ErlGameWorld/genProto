@@ -8,60 +8,60 @@
       "message": "tBenchScalar",
       "msgId": 3002,
       "body_bytes": 362,
-      "encode_ms": 68.62,
-      "decode_ms": 85.1,
-      "encode_ops_per_sec": 728680,
-      "decode_ops_per_sec": 587550
+      "encode_ms": 67.18,
+      "decode_ms": 81.88,
+      "encode_ops_per_sec": 744226,
+      "decode_ops_per_sec": 610639
     },
     {
       "category": "list",
       "message": "tBenchList",
       "msgId": 3003,
       "body_bytes": 1937,
-      "encode_ms": 717.96,
-      "decode_ms": 542.91,
-      "encode_ops_per_sec": 69642,
-      "decode_ops_per_sec": 92096
+      "encode_ms": 645.86,
+      "decode_ms": 534.59,
+      "encode_ops_per_sec": 77416,
+      "decode_ops_per_sec": 93530
     },
     {
       "category": "map",
       "message": "tBenchMap",
       "msgId": 3004,
       "body_bytes": 1317,
-      "encode_ms": 361.27,
-      "decode_ms": 358.63,
-      "encode_ops_per_sec": 138401,
-      "decode_ops_per_sec": 139421
+      "encode_ms": 346.3,
+      "decode_ms": 316.62,
+      "encode_ops_per_sec": 144384,
+      "decode_ops_per_sec": 157919
     },
     {
       "category": "oneof",
       "message": "tBenchOneof",
       "msgId": 3005,
       "body_bytes": 93,
-      "encode_ms": 10.8,
-      "decode_ms": 10.62,
-      "encode_ops_per_sec": 4629501,
-      "decode_ops_per_sec": 4707211
+      "encode_ms": 11.03,
+      "decode_ms": 10.32,
+      "encode_ops_per_sec": 4534818,
+      "decode_ops_per_sec": 4845290
     },
     {
       "category": "nested",
       "message": "tBenchNested",
       "msgId": 3006,
       "body_bytes": 573,
-      "encode_ms": 134.81,
-      "decode_ms": 113.03,
-      "encode_ops_per_sec": 370899,
-      "decode_ops_per_sec": 442352
+      "encode_ms": 136.53,
+      "decode_ms": 112.88,
+      "encode_ops_per_sec": 366224,
+      "decode_ops_per_sec": 442936
     },
     {
       "category": "heavy",
       "message": "tBenchHeavy",
       "msgId": 3007,
       "body_bytes": 1895,
-      "encode_ms": 420.15,
-      "decode_ms": 354.72,
-      "encode_ops_per_sec": 119005,
-      "decode_ops_per_sec": 140955
+      "encode_ms": 389.9,
+      "decode_ms": 335.32,
+      "encode_ops_per_sec": 128237,
+      "decode_ops_per_sec": 149112
     }
   ]
 }

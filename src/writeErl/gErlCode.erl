@@ -94,13 +94,16 @@ number(V) ->
                throw({exceeded_the_integer, V})
          end;
       erlang:is_float(V) ->
-         if
-            V >= ?minF32 andalso V =< ?maxF32 ->
+         %% 只有能精确还原成 float32 的值才写 tag 33，否则写 65（double）。
+         %% 按范围判断会把 0.1 这类值截成 float32（有损），与 TS/C#/Lua 不一致
+         try <<V:32/big-float>> of
+            <<Back:32/big-float>> when Back =:= V ->
                <<33:8, <<V:32/big-float>>/binary>>;
-            V >= ?minF64 andalso V =< ?maxF64 ->
-               <<65:8, <<V:64/big-float>>/binary>>;
-            true ->
-               throw({exceeded_the_float, V})
+            _ ->
+               <<65:8, <<V:64/big-float>>/binary>>
+         catch
+            error:badarg ->
+               <<65:8, <<V:64/big-float>>/binary>>
          end;
       true ->
          throw({is_not_number, V})

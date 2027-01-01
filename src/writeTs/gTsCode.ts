@@ -165,22 +165,25 @@ export class ByteArray {
             this.write_uint8(32);
             this.write_int32(value);
         } else {
+            // out-of-int64 values would be silently truncated by setBigInt64, so reject them first
+            if (value < -9223372036854775808 || value > 9223372036854775807) {
+                throw new Error(`write_integer: value out of int64 range, got ${value}`);
+            }
             this.write_uint8(64);
             this.write_int64(BigInt(value));
         }
     }
 
     public write_number(value: number): void {
-        if (Number.isInteger(value)) {
+        // must also be inside int64: 1.0e300 is an integer too, and BigInt would truncate it to 0
+        if (Number.isInteger(value) && value >= -9223372036854775808 && value <= 9223372036854775807) {
             this.write_integer(value);
+        } else if (Math.fround(value) === value) {
+            this.write_uint8(33);
+            this.write_float(value);
         } else {
-            if (Math.fround(value) === value) {
-                this.write_uint8(33);
-                this.write_float(value);
-            } else {
-                this.write_uint8(65);
-                this.write_double(value);
-            }
+            this.write_uint8(65);
+            this.write_double(value);
         }
     }
 

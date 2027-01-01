@@ -9,8 +9,10 @@ spellClassHead(MsgName, MsgId) ->
      "\tpublic static readonly PROTO_ID = ", (integer_to_binary(MsgId))/binary, ";\n",
      "\tpublic msgId: number = ", (integer_to_binary(MsgId))/binary, ";\n">>.
 
-spellClassMember(FieldList) ->
-   <<<<(gTsField:builtMemberStr(OneTypeName))/binary>> || OneTypeName <- FieldList>>.
+%% 成员声明：字段行尾带 mpdf 里的注释，注释列按本类最长行对齐
+spellClassMember(FieldList, FieldCmts) ->
+   Lines = [gTsField:builtMemberStr(OneTypeName) || OneTypeName <- FieldList],
+   gComment:trail(Lines, FieldList, FieldCmts, <<"//">>).
 
 spellClassSerialize(FieldList) ->
    FunHead = <<"\n\tpublic encode(byteArray: ByteArray): void {\n">>,
@@ -37,31 +39,96 @@ spellClassDeserialize(FieldList) ->
 spellClassEnd() ->
    <<"}\n\n">>.
 
+spellMsgClass({MsgName, MsgId, FieldList, MsgComment, FieldCmts}) ->
+   Doc = gComment:tsDoc(MsgComment),
+   H = spellClassHead(MsgName, MsgId),
+   M = iolist_to_binary(spellClassMember(FieldList, FieldCmts)),
+   E = spellClassSerialize(FieldList),
+   D = spellClassDeserialize(FieldList),
+   End = spellClassEnd(),
+   <<Doc/binary, H/binary, M/binary, E/binary, D/binary, End/binary>>.
+
+%% 字段类型里引用到的消息名（list[...] / map<K,V> / oneof 都要钻进去）
+fieldRefs({oneof, _Name, Branches}) -> lists:append([typeRefs(T) || {T, _} <- Branches]);
+fieldRefs({TypeStr, _Name}) -> typeRefs(TypeStr);
+fieldRefs(_) -> [].
+
+typeRefs(<<"list[", Rest/binary>>) ->
+   [Inner | _] = binary:split(Rest, <<"]">>),
+   typeRefs(Inner);
+typeRefs(<<"map<", Rest/binary>>) ->
+   case binary:split(Rest, <<",">>) of
+      [K, VRaw] ->
+         [V | _] = binary:split(VRaw, <<">">>),
+         typeRefs(K) ++ typeRefs(V);
+      _ ->
+         []
+   end;
+typeRefs(T) ->
+   [T].
+
+%% 本消息引用了哪些「别的模块」的消息类 -> 需要 import 才能 new
+msgRefs({_Name, _Id, FieldList, _, _}, SecOf) ->
+   All = lists:append([fieldRefs(F) || F <- FieldList]),
+   lists:usort([{R, maps:get(R, SecOf)} || R <- All, maps:is_key(R, SecOf)]).
+
+%% 每个 mpdf 模块一个 .ts：pb<模块>.ts，导出本模块的消息类 + MESSAGES 注册表
+writeTsModule(TsDir, Section, MsgList, SecOf) ->
+   Classes = <<<<(spellMsgClass(Msg))/binary>> || Msg <- MsgList>>,
+   ModName = genProto:pbModName(Section),
+   ExtRefs = lists:usort(lists:append([
+      [{R, S} || {R, S} <- msgRefs(Msg, SecOf), S =/= Section] || Msg <- MsgList
+   ])),
+   RefImports = <<<<"import { ", R/binary, " } from \"./", (genProto:pbModName(S))/binary, ".ts\";\n">> || {R, S} <- ExtRefs>>,
+   MsgEntries = <<<<"\t", (integer_to_binary(Id))/binary, ": ", Name/binary, ",\n">> || {Name, Id, _, _, _} <- MsgList>>,
+   Bin = unicode:characters_to_binary([
+      (genProto:buildStamp(<<"//">>)),
+      "// 模块 ", Section, " -> ", ModName, "：本文件由 genProto 按 mpdf 模块拆分生成\n",
+      "import type { ByteArray, ProtoMessage } from \"./protoMsg.ts\";\n",
+      RefImports,
+      "\n",
+      Classes,
+      "export const MESSAGES: Record<number, new () => ProtoMessage> = {\n",
+      MsgEntries,
+      "};\n"
+   ]),
+   do_write_ts(TsDir, ModName, Bin).
+
 genTs(SortedSProtoList, _SortedErrList, TsDir, _) ->
-   FunSpell =
-      fun({MsgName, MsgId, FieldList}, BinAcc) ->
-         H = spellClassHead(MsgName, MsgId),
-         M = spellClassMember(FieldList),
-         E = spellClassSerialize(FieldList),
-         D = spellClassDeserialize(FieldList),
-         End = spellClassEnd(),
-         <<BinAcc/binary, H/binary, M/binary, E/binary, D/binary, End/binary>>
-      end,
-   LastBinAcc = lists:foldl(FunSpell, <<>>, SortedSProtoList),
-   
+   Groups = genProto:groupBySection(SortedSProtoList),
+   SecOf = maps:from_list([{Name, Sec} || {Sec, Msgs} <- Groups, {Name, _, _, _, _} <- Msgs]),
+   SecFiles = [writeTsModule(TsDir, Sec, Msgs, SecOf) || {Sec, Msgs} <- Groups],
+   Indexed = lists:zip(lists:seq(1, length(Groups)), Groups),
+
+   %% 入口：import 各模块的注册表 -> 合并 -> 再 export * 出去，外部 import 路径不变
+   Imports = <<<<"import { MESSAGES as M", (integer_to_binary(I))/binary, " } from \"./", (genProto:pbModName(Sec))/binary, ".ts\";\n">> || {I, {Sec, _}} <- Indexed>>,
+   ReExports = <<<<"export * from \"./", (genProto:pbModName(Sec))/binary, ".ts\";\n">> || {_I, {Sec, _}} <- Indexed>>,
+   AssignArgs = iolist_to_binary([[", M", integer_to_binary(I)] || {I, _} <- Indexed]),
+
    %% 生成ByteArray工具类
    ByteArrayCode = spellByteArray(),
-   
+
    %% 生成消息名称映射
-    MsgNameCode = spellMsgNameMap(SortedSProtoList),
-    
-    %% 生成消息工厂
-    MsgFactoryCode = spellMsgFactory(SortedSProtoList),
-    
-    FullCode = <<ByteArrayCode/binary, "\n\n", LastBinAcc/binary, "\n", MsgNameCode/binary, "\n", MsgFactoryCode/binary>>,
-   
-   TsFilename = do_write_ts(TsDir, protoMsg, FullCode),
-   io:format("Generate TypeScript file: ~s ~n", [TsFilename]),
+   MsgNameCode = spellMsgNameMap(SortedSProtoList),
+
+   %% 生成消息工厂（构造器表由各模块的 MESSAGES 合并而来）
+   MsgFactoryCode = spellMsgFactory(AssignArgs),
+
+   FullCode = unicode:characters_to_binary([
+      (genProto:buildStamp(<<"//">>)),
+      Imports,
+      ReExports,
+      "\n",
+      ByteArrayCode,
+      "\n\n",
+      MsgNameCode,
+      "\n",
+      MsgFactoryCode
+   ]),
+
+   TsFilename = do_write_ts(TsDir, <<"protoMsg">>, FullCode),
+   io:format("Generate TypeScript entry: ~s ~n", [TsFilename]),
+   [io:format("Generate TypeScript module: ~s ~n", [F]) || F <- SecFiles],
    ok.
 
 spellByteArray() ->
@@ -82,7 +149,8 @@ export class ByteArray {
 
     private ensureCapacity(bytes: number): void {
         if (this.position + bytes > this.capacity) {
-            let newCapacity = this.capacity * 2;
+            // setBytes can set capacity to 0; 0*2 stays 0, so seed growth from 16
+            let newCapacity = this.capacity > 0 ? this.capacity * 2 : 16;
             while (this.position + bytes > newCapacity) {
                 newCapacity *= 2;
             }
@@ -218,6 +286,15 @@ export class ByteArray {
         this.position += bin.length;
     }
 
+    // bytes: the same wire layout as binary, only the length prefix is 4 bytes (max 2^32-1)
+    public write_bytes(value: Uint8Array | null | undefined): void {
+        const bin = value || new Uint8Array();
+        this.write_uint32(bin.length);
+        this.ensureCapacity(bin.length);
+        this.buffer.set(bin, this.position);
+        this.position += bin.length;
+    }
+
     public write_integer(value: number): void {
         if (!Number.isInteger(value)) {
             throw new Error(`write_integer: value must be an integer, got ${value}`);
@@ -232,22 +309,25 @@ export class ByteArray {
             this.write_uint8(32);
             this.write_int32(value);
         } else {
+            // out-of-int64 values would be silently truncated by setBigInt64, so reject them first
+            if (value < -9223372036854775808 || value > 9223372036854775807) {
+                throw new Error(`write_integer: value out of int64 range, got ${value}`);
+            }
             this.write_uint8(64);
             this.write_int64(BigInt(value));
         }
     }
 
     public write_number(value: number): void {
-        if (Number.isInteger(value)) {
+        // must also be inside int64: 1.0e300 is an integer too, and BigInt would truncate it to 0
+        if (Number.isInteger(value) && value >= -9223372036854775808 && value <= 9223372036854775807) {
             this.write_integer(value);
+        } else if (Math.fround(value) === value) {
+            this.write_uint8(33);
+            this.write_float(value);
         } else {
-            if (Math.fround(value) === value) {
-                this.write_uint8(33);
-                this.write_float(value);
-            } else {
-                this.write_uint8(65);
-                this.write_double(value);
-            }
+            this.write_uint8(65);
+            this.write_double(value);
         }
     }
 
@@ -333,6 +413,14 @@ export class ByteArray {
 
     public read_binary(): Uint8Array {
         const length = this.read_uint16();
+        this.checkAvailable(length);
+        const bin = this.buffer.slice(this.position, this.position + length);
+        this.position += length;
+        return bin;
+    }
+
+    public read_bytes(): Uint8Array {
+        const length = this.read_uint32();
         this.checkAvailable(length);
         const bin = this.buffer.slice(this.position, this.position + length);
         this.position += length;
@@ -448,22 +536,17 @@ export interface ProtoMessage {
 
 spellMsgNameMap(SortedSProtoList) ->
    FunSpell =
-      fun({MsgName, MsgId, _FieldList}, BinAcc) ->
+      fun({MsgName, MsgId, _FieldList, _MsgComment, _FieldCmts}, BinAcc) ->
          <<BinAcc/binary, "\t", (integer_to_binary(MsgId))/binary, ": '", MsgName/binary, "',\n">>
       end,
    Body = lists:foldl(FunSpell, <<>>, SortedSProtoList),
    <<"export const ProtoMsgName = {\n", Body/binary, "};\n">>.
 
-spellMsgFactory(SortedSProtoList) ->
-   FunSpell =
-      fun({MsgName, MsgId, _FieldList}, BinAcc) ->
-         <<BinAcc/binary, "\t\t", (integer_to_binary(MsgId))/binary, ": ", MsgName/binary, ",\n">>
-      end,
-   Body = lists:foldl(FunSpell, <<>>, SortedSProtoList),
+spellMsgFactory(AssignArgs) ->
    <<"export class MessageFactory {\n",
-     "\tprivate static readonly messageConstructors: Record<number, new () => ProtoMessage> = {\n",
-     Body/binary,
-     "\t};\n",
+     "\tprivate static readonly messageConstructors: Record<number, new () => ProtoMessage> = Object.assign({}",
+     AssignArgs/binary,
+     ") as Record<number, new () => ProtoMessage>;\n",
      "\n",
      "\tpublic static deserializeFromBytes(data: Uint8Array | number[]): ProtoMessage {\n",
      "\t\tconst byteArray = new ByteArray();\n",
@@ -486,9 +569,8 @@ spellMsgFactory(SortedSProtoList) ->
      "\t}\n",
      "}\n">>.
 
-do_write_ts(TsDir, FileName, Content) ->
-   FileNameBin = list_to_binary(atom_to_list(FileName)),
-   FilePath = filename:join(TsDir, <<FileNameBin/binary, ".ts">>),
+do_write_ts(TsDir, NameBin, Content) ->
+   FilePath = filename:join(TsDir, unicode:characters_to_list(<<NameBin/binary, ".ts">>)),
    ok = filelib:ensure_dir(FilePath),
-   ok = file:write_file(FilePath, Content),
+   ok = genProto:writeOut(FilePath, Content),
    FilePath.

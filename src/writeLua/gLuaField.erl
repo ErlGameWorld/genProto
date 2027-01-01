@@ -18,6 +18,7 @@
 	, {<<"number">>, <<"number">>, <<"0">>}
 	, {<<"string">>, <<"string">>, <<"\"\"">>}
 	, {<<"binary">>, <<"binary">>, <<"\"\"">>}
+	, {<<"bytes">>, <<"bytes">>, <<"\"\"">>}
 ]).
 
 -define(BulkListOps, [

@@ -5,9 +5,23 @@
 
 run() ->
    ok = round_trip_all(),
+   ok = bytes_over16(),
+   ok = bytesmap_multi(),
    ok = export_vectors(),
    ok = verify_cross(),
    io:format("codec_test: all ok~n"),
+   ok.
+
+%% bytes 的 32 位长度前缀要能突破 string/binary 的 65535 上限（不进 vectors，避免 hex 体积）
+bytes_over16() ->
+   Big = binary:copy(<<0, 255>>, 35000),          %% 70000 B
+   Term = {tbytes, Big, [Big, <<>>]},
+   Bin = iolist_to_binary(protoMsg:encodeBin(Term)),
+   %% msgId 2 + (4+70000) + listLen 2 + (4+70000) + (4+0)
+   Expect = 2 + (4 + 70000) + 2 + (4 + 70000) + 4,
+   Expect = byte_size(Bin),
+   {testHer, Term} = protoMsg:decode(Bin),
+   io:format("  [erl bytes>65535] ~p B round-trip ok~n", [byte_size(Bin)]),
    ok.
 
 round_trip_all() ->
@@ -28,6 +42,10 @@ erl_cases() ->
          {phoneNumber, {test, <<"hello">>}, 100}},
       {"tbinary_basic", 37,
          {tbinary, <<1, 2, 3>>, [<<4, 5>>, <<6>>]}},
+      {"tbytes_basic", 60,
+         {tbytes, <<1, 2, 3>>, [<<4, 5>>, <<6>>]}},
+      {"tbytesmap_basic", 61,
+         {tbytesmap, #{<<"k1">> => <<10, 20>>}, 7, {blob, <<30, 40, 50>>}}},
       {"tmap_full", 38,
          {tmap, #{<<"a">> => 1}, #{1 => <<"x">>}, #{}}},
       {"toneof_gold_nil", 39,
@@ -68,6 +86,25 @@ build_checks("tbinary_basic", {tbinary, Data, Chunks}) ->
          <<"chunks.count">> => length(Chunks)
       }
    };
+build_checks("tbytes_basic", {tbytes, Data, Chunks}) ->
+   #{
+      type => <<"tbytes">>,
+      fields => #{
+         <<"data.size">> => byte_size(Data),
+         <<"chunks.count">> => length(Chunks)
+      }
+   };
+build_checks("tbytesmap_basic", {tbytesmap, Blobs, Code, Payload}) ->
+   #{
+      type => <<"tbytesmap">>,
+      fields => #{
+         <<"blobs.count">> => maps:size(Blobs),
+         <<"blobs.k1.size">> => byte_size(maps:get(<<"k1">>, Blobs, <<>>)),
+         <<"code">> => Code,
+         <<"payload.tag">> => tbm_tag(Payload),
+         <<"payload.size">> => tbm_size(Payload)
+      }
+   };
 build_checks("tmap_full", {tmap, A, N, P}) ->
    #{
       type => <<"tmap">>,
@@ -104,6 +141,39 @@ oneof_tag(undefined) -> 0;
 oneof_tag({gold, _}) -> 1;
 oneof_tag({coupon, _}) -> 2;
 oneof_tag({phone, _}) -> 3.
+
+tbm_tag(undefined) -> 0;
+tbm_tag({num, _}) -> 1;
+tbm_tag({blob, _}) -> 2.
+
+tbm_size(undefined) -> 0;
+tbm_size({num, _}) -> 0;
+tbm_size({blob, B}) -> byte_size(B).
+
+%% map<string,bytes> 与 oneof 里的 bytes 分支：覆盖「map 的 K/V 走 encodeValue/decodeValue、
+%% oneof 走 buildOneofEncode/Decode」这两条与单字段 / list 不同的代码路径。
+%% 不进 vectors：Erlang 按 term order 遍历 map，其他语言按插入序，多元素 map 编出的
+%% 字节顺序不同，无法跨语言逐字节比对（tmap_full 只用单元素也是这个原因）。
+bytesmap_multi() ->
+   Blobs = #{<<"b">> => <<1, 2>>, <<"a">> => <<>>, <<"c">> => <<3, 4, 5, 6>>},
+   lists:foreach(
+      fun(Payload) ->
+         Term = {tbytesmap, Blobs, 7, Payload},
+         Bin = iolist_to_binary(protoMsg:encodeBin(Term)),
+         {testHer, Dec} = protoMsg:decode(Bin),
+         case Dec of
+            {tbytesmap, DBlobs, 7, DPayload} ->
+               true = DBlobs =:= Blobs,
+               true = DPayload =:= Payload,
+               ok;
+            Other ->
+               throw({{bytesmap_multi, Payload}, Other})
+         end
+      end,
+      [{blob, <<9, 8, 7>>}, {num, 42}, undefined]
+   ),
+   io:format("  [erl bytesmap] map<string,bytes> 3 项 + oneof(num/blob/undef) ok~n"),
+   ok.
 
 verify_cross() ->
    Files = filelib:wildcard(filename:join([vectors_dir(), "cross_*.json"])),

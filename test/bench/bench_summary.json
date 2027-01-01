@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-30T18:07:33.916Z",
+  "generated_at": "2026-11-03T03:42:48.248Z",
   "files": [
     {
       "language": "csharp",
@@ -11,60 +11,60 @@
           "message": "tBenchScalar",
           "msgId": 3002,
           "body_bytes": 362,
-          "encode_ms": 68.62,
-          "decode_ms": 85.1,
-          "encode_ops_per_sec": 728680,
-          "decode_ops_per_sec": 587550
+          "encode_ms": 67.18,
+          "decode_ms": 81.88,
+          "encode_ops_per_sec": 744226,
+          "decode_ops_per_sec": 610639
         },
         {
           "category": "list",
           "message": "tBenchList",
           "msgId": 3003,
           "body_bytes": 1937,
-          "encode_ms": 717.96,
-          "decode_ms": 542.91,
-          "encode_ops_per_sec": 69642,
-          "decode_ops_per_sec": 92096
+          "encode_ms": 645.86,
+          "decode_ms": 534.59,
+          "encode_ops_per_sec": 77416,
+          "decode_ops_per_sec": 93530
         },
         {
           "category": "map",
           "message": "tBenchMap",
           "msgId": 3004,
           "body_bytes": 1317,
-          "encode_ms": 361.27,
-          "decode_ms": 358.63,
-          "encode_ops_per_sec": 138401,
-          "decode_ops_per_sec": 139421
+          "encode_ms": 346.3,
+          "decode_ms": 316.62,
+          "encode_ops_per_sec": 144384,
+          "decode_ops_per_sec": 157919
         },
         {
           "category": "oneof",
           "message": "tBenchOneof",
           "msgId": 3005,
           "body_bytes": 93,
-          "encode_ms": 10.8,
-          "decode_ms": 10.62,
-          "encode_ops_per_sec": 4629501,
-          "decode_ops_per_sec": 4707211
+          "encode_ms": 11.03,
+          "decode_ms": 10.32,
+          "encode_ops_per_sec": 4534818,
+          "decode_ops_per_sec": 4845290
         },
         {
           "category": "nested",
           "message": "tBenchNested",
           "msgId": 3006,
           "body_bytes": 573,
-          "encode_ms": 134.81,
-          "decode_ms": 113.03,
-          "encode_ops_per_sec": 370899,
-          "decode_ops_per_sec": 442352
+          "encode_ms": 136.53,
+          "decode_ms": 112.88,
+          "encode_ops_per_sec": 366224,
+          "decode_ops_per_sec": 442936
         },
         {
           "category": "heavy",
           "message": "tBenchHeavy",
           "msgId": 3007,
           "body_bytes": 1895,
-          "encode_ms": 420.15,
-          "decode_ms": 354.72,
-          "encode_ops_per_sec": 119005,
-          "decode_ops_per_sec": 140955
+          "encode_ms": 389.9,
+          "decode_ms": 335.32,
+          "encode_ops_per_sec": 128237,
+          "decode_ops_per_sec": 149112
         }
       ]
     },
@@ -76,62 +76,62 @@
         {
           "category": "scalar",
           "message": "tBenchScalar",
-          "msgId": 3002,
+          "msgId": 54,
           "body_bytes": 362,
-          "encode_ms": 26.42,
-          "decode_ms": 13.72,
-          "encode_ops_per_sec": 1892577,
-          "decode_ops_per_sec": 3644049
+          "encode_ms": 26.01,
+          "decode_ms": 13.82,
+          "encode_ops_per_sec": 1922411,
+          "decode_ops_per_sec": 3616898
         },
         {
           "category": "list",
           "message": "tBenchList",
-          "msgId": 3003,
+          "msgId": 55,
           "body_bytes": 1937,
-          "encode_ms": 355.23,
-          "decode_ms": 227.63,
-          "encode_ops_per_sec": 140756,
-          "decode_ops_per_sec": 219650
+          "encode_ms": 320.1,
+          "decode_ms": 226,
+          "encode_ops_per_sec": 156200,
+          "decode_ops_per_sec": 221243
         },
         {
           "category": "map",
           "message": "tBenchMap",
-          "msgId": 3004,
+          "msgId": 56,
           "body_bytes": 1317,
-          "encode_ms": 407.35,
-          "decode_ms": 952.01,
-          "encode_ops_per_sec": 122745,
-          "decode_ops_per_sec": 52520
+          "encode_ms": 338.64,
+          "decode_ms": 934.5,
+          "encode_ops_per_sec": 147651,
+          "decode_ops_per_sec": 53504
         },
         {
           "category": "oneof",
           "message": "tBenchOneof",
-          "msgId": 3005,
+          "msgId": 57,
           "body_bytes": 93,
-          "encode_ms": 8.81,
-          "decode_ms": 3.07,
-          "encode_ops_per_sec": 5677947,
-          "decode_ops_per_sec": 16276042
+          "encode_ms": 8.09,
+          "decode_ms": 2.97,
+          "encode_ops_per_sec": 6181234,
+          "decode_ops_per_sec": 16840687
         },
         {
           "category": "nested",
           "message": "tBenchNested",
-          "msgId": 3006,
+          "msgId": 58,
           "body_bytes": 573,
-          "encode_ms": 98.92,
-          "decode_ms": 84.07,
-          "encode_ops_per_sec": 505469,
-          "decode_ops_per_sec": 594742
+          "encode_ms": 99.94,
+          "decode_ms": 85.71,
+          "encode_ops_per_sec": 500290,
+          "decode_ops_per_sec": 583376
         },
         {
           "category": "heavy",
           "message": "tBenchHeavy",
-          "msgId": 3007,
+          "msgId": 59,
           "body_bytes": 1895,
-          "encode_ms": 347.95,
-          "decode_ms": 353.79,
-          "encode_ops_per_sec": 143697,
-          "decode_ops_per_sec": 141326
+          "encode_ms": 574.98,
+          "decode_ms": 623.1,
+          "encode_ops_per_sec": 86960,
+          "decode_ops_per_sec": 80243
         }
       ]
     },
@@ -145,60 +145,60 @@
           "message": "tBenchScalar",
           "msgId": 0,
           "body_bytes": 397,
-          "encode_ms": 56.32,
-          "decode_ms": 61.34,
-          "encode_ops_per_sec": 887784,
-          "decode_ops_per_sec": 815169
+          "encode_ms": 63.69,
+          "decode_ms": 58.16,
+          "encode_ops_per_sec": 785028,
+          "decode_ops_per_sec": 859653
         },
         {
           "category": "list",
           "message": "tBenchList",
           "msgId": 0,
           "body_bytes": 1547,
-          "encode_ms": 792.37,
-          "decode_ms": 650.55,
-          "encode_ops_per_sec": 63102,
-          "decode_ops_per_sec": 76858
+          "encode_ms": 818.48,
+          "decode_ms": 527.56,
+          "encode_ops_per_sec": 61089,
+          "decode_ops_per_sec": 94775
         },
         {
           "category": "map",
           "message": "tBenchMap",
           "msgId": 0,
           "body_bytes": 1411,
-          "encode_ms": 1061.58,
-          "decode_ms": 1523.61,
-          "encode_ops_per_sec": 47100,
-          "decode_ops_per_sec": 32817
+          "encode_ms": 1058.41,
+          "decode_ms": 1320.55,
+          "encode_ops_per_sec": 47241,
+          "decode_ops_per_sec": 37863
         },
         {
           "category": "oneof",
           "message": "tBenchOneof",
           "msgId": 0,
           "body_bytes": 87,
-          "encode_ms": 10.34,
-          "decode_ms": 6.76,
-          "encode_ops_per_sec": 4834655,
-          "decode_ops_per_sec": 7398639
+          "encode_ms": 11.37,
+          "decode_ms": 5.63,
+          "encode_ops_per_sec": 4399085,
+          "decode_ops_per_sec": 8877841
         },
         {
           "category": "nested",
           "message": "tBenchNested",
           "msgId": 0,
           "body_bytes": 577,
-          "encode_ms": 406.94,
-          "decode_ms": 153.4,
-          "encode_ops_per_sec": 122869,
-          "decode_ops_per_sec": 325956
+          "encode_ms": 395.37,
+          "decode_ms": 145.61,
+          "encode_ops_per_sec": 126465,
+          "decode_ops_per_sec": 343378
         },
         {
           "category": "heavy",
           "message": "tBenchHeavy",
           "msgId": 0,
           "body_bytes": 1726,
-          "encode_ms": 961.95,
-          "decode_ms": 964.91,
-          "encode_ops_per_sec": 51978,
-          "decode_ops_per_sec": 51818
+          "encode_ms": 1110.32,
+          "decode_ms": 784.08,
+          "encode_ops_per_sec": 45032,
+          "decode_ops_per_sec": 63769
         }
       ]
     },
@@ -212,60 +212,60 @@
           "message": "tBenchScalar",
           "msgId": 3002,
           "body_bytes": 362,
-          "encode_ms": 216,
-          "decode_ms": 108,
-          "encode_ops_per_sec": 231481,
-          "decode_ops_per_sec": 462962
+          "encode_ms": 183,
+          "decode_ms": 106,
+          "encode_ops_per_sec": 273224,
+          "decode_ops_per_sec": 471698
         },
         {
           "category": "list",
           "message": "tBenchList",
           "msgId": 3003,
           "body_bytes": 1937,
-          "encode_ms": 2688,
-          "decode_ms": 1992,
-          "encode_ops_per_sec": 18601,
-          "decode_ops_per_sec": 25100
+          "encode_ms": 2442,
+          "decode_ms": 1971,
+          "encode_ops_per_sec": 20475,
+          "decode_ops_per_sec": 25367
         },
         {
           "category": "map",
           "message": "tBenchMap",
           "msgId": 3004,
           "body_bytes": 1317,
-          "encode_ms": 1912,
-          "decode_ms": 1521,
-          "encode_ops_per_sec": 26150,
-          "decode_ops_per_sec": 32873
+          "encode_ms": 1933,
+          "decode_ms": 1561,
+          "encode_ops_per_sec": 25866,
+          "decode_ops_per_sec": 32030
         },
         {
           "category": "oneof",
           "message": "tBenchOneof",
           "msgId": 3005,
           "body_bytes": 93,
-          "encode_ms": 74,
-          "decode_ms": 54,
-          "encode_ops_per_sec": 675675,
-          "decode_ops_per_sec": 925925
+          "encode_ms": 75,
+          "decode_ms": 55,
+          "encode_ops_per_sec": 666666,
+          "decode_ops_per_sec": 909090
         },
         {
           "category": "nested",
           "message": "tBenchNested",
           "msgId": 3006,
           "body_bytes": 573,
-          "encode_ms": 798,
-          "decode_ms": 971,
-          "encode_ops_per_sec": 62656,
-          "decode_ops_per_sec": 51493
+          "encode_ms": 803,
+          "decode_ms": 960,
+          "encode_ops_per_sec": 62266,
+          "decode_ops_per_sec": 52083
         },
         {
           "category": "heavy",
           "message": "tBenchHeavy",
           "msgId": 3007,
           "body_bytes": 1895,
-          "encode_ms": 2341,
-          "decode_ms": 1931,
-          "encode_ops_per_sec": 21358,
-          "decode_ops_per_sec": 25893
+          "encode_ms": 2331,
+          "decode_ms": 1978,
+          "encode_ops_per_sec": 21450,
+          "decode_ops_per_sec": 25278
         }
       ]
     },
@@ -279,60 +279,60 @@
           "message": "tBenchScalar",
           "msgId": 3002,
           "body_bytes": 362,
-          "encode_ms": 77.15,
-          "decode_ms": 84.13,
-          "encode_ops_per_sec": 648117,
-          "decode_ops_per_sec": 594299
+          "encode_ms": 78.93,
+          "decode_ms": 82.34,
+          "encode_ops_per_sec": 633436,
+          "decode_ops_per_sec": 607205
         },
         {
           "category": "list",
           "message": "tBenchList",
           "msgId": 3003,
           "body_bytes": 1937,
-          "encode_ms": 439.38,
-          "decode_ms": 774.89,
-          "encode_ops_per_sec": 113797,
-          "decode_ops_per_sec": 64526
+          "encode_ms": 462.15,
+          "decode_ms": 732.11,
+          "encode_ops_per_sec": 108190,
+          "decode_ops_per_sec": 68296
         },
         {
           "category": "map",
           "message": "tBenchMap",
           "msgId": 3004,
           "body_bytes": 1317,
-          "encode_ms": 560.35,
-          "decode_ms": 922.9,
-          "encode_ops_per_sec": 89230,
-          "decode_ops_per_sec": 54177
+          "encode_ms": 498.14,
+          "decode_ms": 938.09,
+          "encode_ops_per_sec": 100373,
+          "decode_ops_per_sec": 53300
         },
         {
           "category": "oneof",
           "message": "tBenchOneof",
           "msgId": 3005,
           "body_bytes": 93,
-          "encode_ms": 86.33,
-          "decode_ms": 111.53,
-          "encode_ops_per_sec": 579206,
-          "decode_ops_per_sec": 448311
+          "encode_ms": 58.29,
+          "decode_ms": 63.86,
+          "encode_ops_per_sec": 857711,
+          "decode_ops_per_sec": 782954
         },
         {
           "category": "nested",
           "message": "tBenchNested",
           "msgId": 3006,
           "body_bytes": 573,
-          "encode_ms": 178.21,
-          "decode_ms": 257.72,
-          "encode_ops_per_sec": 280563,
-          "decode_ops_per_sec": 194011
+          "encode_ms": 180.25,
+          "decode_ms": 260.87,
+          "encode_ops_per_sec": 277386,
+          "decode_ops_per_sec": 191670
         },
         {
           "category": "heavy",
           "message": "tBenchHeavy",
           "msgId": 3007,
           "body_bytes": 1895,
-          "encode_ms": 452.85,
-          "decode_ms": 786.07,
-          "encode_ops_per_sec": 110413,
-          "decode_ops_per_sec": 63608
+          "encode_ms": 456.99,
+          "decode_ms": 775.62,
+          "encode_ops_per_sec": 109412,
+          "decode_ops_per_sec": 64464
         }
       ]
     }
@@ -346,10 +346,10 @@
       "message": "tBenchScalar",
       "msgId": 3002,
       "body_bytes": 362,
-      "encode_ms": 68.62,
-      "decode_ms": 85.1,
-      "encode_ops_per_sec": 728680,
-      "decode_ops_per_sec": 587550
+      "encode_ms": 67.18,
+      "decode_ms": 81.88,
+      "encode_ops_per_sec": 744226,
+      "decode_ops_per_sec": 610639
     },
     {
       "language": "csharp",
@@ -359,10 +359,10 @@
       "message": "tBenchList",
       "msgId": 3003,
       "body_bytes": 1937,
-      "encode_ms": 717.96,
-      "decode_ms": 542.91,
-      "encode_ops_per_sec": 69642,
-      "decode_ops_per_sec": 92096
+      "encode_ms": 645.86,
+      "decode_ms": 534.59,
+      "encode_ops_per_sec": 77416,
+      "decode_ops_per_sec": 93530
     },
     {
       "language": "csharp",
@@ -372,10 +372,10 @@
       "message": "tBenchMap",
       "msgId": 3004,
       "body_bytes": 1317,
-      "encode_ms": 361.27,
-      "decode_ms": 358.63,
-      "encode_ops_per_sec": 138401,
-      "decode_ops_per_sec": 139421
+      "encode_ms": 346.3,
+      "decode_ms": 316.62,
+      "encode_ops_per_sec": 144384,
+      "decode_ops_per_sec": 157919
     },
     {
       "language": "csharp",
@@ -385,10 +385,10 @@
       "message": "tBenchOneof",
       "msgId": 3005,
       "body_bytes": 93,
-      "encode_ms": 10.8,
-      "decode_ms": 10.62,
-      "encode_ops_per_sec": 4629501,
-      "decode_ops_per_sec": 4707211
+      "encode_ms": 11.03,
+      "decode_ms": 10.32,
+      "encode_ops_per_sec": 4534818,
+      "decode_ops_per_sec": 4845290
     },
     {
       "language": "csharp",
@@ -398,10 +398,10 @@
       "message": "tBenchNested",
       "msgId": 3006,
       "body_bytes": 573,
-      "encode_ms": 134.81,
-      "decode_ms": 113.03,
-      "encode_ops_per_sec": 370899,
-      "decode_ops_per_sec": 442352
+      "encode_ms": 136.53,
+      "decode_ms": 112.88,
+      "encode_ops_per_sec": 366224,
+      "decode_ops_per_sec": 442936
     },
     {
       "language": "csharp",
@@ -411,10 +411,10 @@
       "message": "tBenchHeavy",
       "msgId": 3007,
       "body_bytes": 1895,
-      "encode_ms": 420.15,
-      "decode_ms": 354.72,
-      "encode_ops_per_sec": 119005,
-      "decode_ops_per_sec": 140955
+      "encode_ms": 389.9,
+      "decode_ms": 335.32,
+      "encode_ops_per_sec": 128237,
+      "decode_ops_per_sec": 149112
     },
     {
       "language": "erlang",
@@ -422,12 +422,12 @@
       "iterations": 50000,
       "category": "scalar",
       "message": "tBenchScalar",
-      "msgId": 3002,
+      "msgId": 54,
       "body_bytes": 362,
-      "encode_ms": 26.42,
-      "decode_ms": 13.72,
-      "encode_ops_per_sec": 1892577,
-      "decode_ops_per_sec": 3644049
+      "encode_ms": 26.01,
+      "decode_ms": 13.82,
+      "encode_ops_per_sec": 1922411,
+      "decode_ops_per_sec": 3616898
     },
     {
       "language": "erlang",
@@ -435,12 +435,12 @@
       "iterations": 50000,
       "category": "list",
       "message": "tBenchList",
-      "msgId": 3003,
+      "msgId": 55,
       "body_bytes": 1937,
-      "encode_ms": 355.23,
-      "decode_ms": 227.63,
-      "encode_ops_per_sec": 140756,
-      "decode_ops_per_sec": 219650
+      "encode_ms": 320.1,
+      "decode_ms": 226,
+      "encode_ops_per_sec": 156200,
+      "decode_ops_per_sec": 221243
     },
     {
       "language": "erlang",
@@ -448,12 +448,12 @@
       "iterations": 50000,
       "category": "map",
       "message": "tBenchMap",
-      "msgId": 3004,
+      "msgId": 56,
       "body_bytes": 1317,
-      "encode_ms": 407.35,
-      "decode_ms": 952.01,
-      "encode_ops_per_sec": 122745,
-      "decode_ops_per_sec": 52520
+      "encode_ms": 338.64,
+      "decode_ms": 934.5,
+      "encode_ops_per_sec": 147651,
+      "decode_ops_per_sec": 53504
     },
     {
       "language": "erlang",
@@ -461,12 +461,12 @@
       "iterations": 50000,
       "category": "oneof",
       "message": "tBenchOneof",
-      "msgId": 3005,
+      "msgId": 57,
       "body_bytes": 93,
-      "encode_ms": 8.81,
-      "decode_ms": 3.07,
-      "encode_ops_per_sec": 5677947,
-      "decode_ops_per_sec": 16276042
+      "encode_ms": 8.09,
+      "decode_ms": 2.97,
+      "encode_ops_per_sec": 6181234,
+      "decode_ops_per_sec": 16840687
     },
     {
       "language": "erlang",
@@ -474,12 +474,12 @@
       "iterations": 50000,
       "category": "nested",
       "message": "tBenchNested",
-      "msgId": 3006,
+      "msgId": 58,
       "body_bytes": 573,
-      "encode_ms": 98.92,
-      "decode_ms": 84.07,
-      "encode_ops_per_sec": 505469,
-      "decode_ops_per_sec": 594742
+      "encode_ms": 99.94,
+      "decode_ms": 85.71,
+      "encode_ops_per_sec": 500290,
+      "decode_ops_per_sec": 583376
     },
     {
       "language": "erlang",
@@ -487,12 +487,12 @@
       "iterations": 50000,
       "category": "heavy",
       "message": "tBenchHeavy",
-      "msgId": 3007,
+      "msgId": 59,
       "body_bytes": 1895,
-      "encode_ms": 347.95,
-      "decode_ms": 353.79,
-      "encode_ops_per_sec": 143697,
-      "decode_ops_per_sec": 141326
+      "encode_ms": 574.98,
+      "decode_ms": 623.1,
+      "encode_ops_per_sec": 86960,
+      "decode_ops_per_sec": 80243
     },
     {
       "language": "gpb",
@@ -502,10 +502,10 @@
       "message": "tBenchScalar",
       "msgId": 0,
       "body_bytes": 397,
-      "encode_ms": 56.32,
-      "decode_ms": 61.34,
-      "encode_ops_per_sec": 887784,
-      "decode_ops_per_sec": 815169
+      "encode_ms": 63.69,
+      "decode_ms": 58.16,
+      "encode_ops_per_sec": 785028,
+      "decode_ops_per_sec": 859653
     },
     {
       "language": "gpb",
@@ -515,10 +515,10 @@
       "message": "tBenchList",
       "msgId": 0,
       "body_bytes": 1547,
-      "encode_ms": 792.37,
-      "decode_ms": 650.55,
-      "encode_ops_per_sec": 63102,
-      "decode_ops_per_sec": 76858
+      "encode_ms": 818.48,
+      "decode_ms": 527.56,
+      "encode_ops_per_sec": 61089,
+      "decode_ops_per_sec": 94775
     },
     {
       "language": "gpb",
@@ -528,10 +528,10 @@
       "message": "tBenchMap",
       "msgId": 0,
       "body_bytes": 1411,
-      "encode_ms": 1061.58,
-      "decode_ms": 1523.61,
-      "encode_ops_per_sec": 47100,
-      "decode_ops_per_sec": 32817
+      "encode_ms": 1058.41,
+      "decode_ms": 1320.55,
+      "encode_ops_per_sec": 47241,
+      "decode_ops_per_sec": 37863
     },
     {
       "language": "gpb",
@@ -541,10 +541,10 @@
       "message": "tBenchOneof",
       "msgId": 0,
       "body_bytes": 87,
-      "encode_ms": 10.34,
-      "decode_ms": 6.76,
-      "encode_ops_per_sec": 4834655,
-      "decode_ops_per_sec": 7398639
+      "encode_ms": 11.37,
+      "decode_ms": 5.63,
+      "encode_ops_per_sec": 4399085,
+      "decode_ops_per_sec": 8877841
     },
     {
       "language": "gpb",
@@ -554,10 +554,10 @@
       "message": "tBenchNested",
       "msgId": 0,
       "body_bytes": 577,
-      "encode_ms": 406.94,
-      "decode_ms": 153.4,
-      "encode_ops_per_sec": 122869,
-      "decode_ops_per_sec": 325956
+      "encode_ms": 395.37,
+      "decode_ms": 145.61,
+      "encode_ops_per_sec": 126465,
+      "decode_ops_per_sec": 343378
     },
     {
       "language": "gpb",
@@ -567,10 +567,10 @@
       "message": "tBenchHeavy",
       "msgId": 0,
       "body_bytes": 1726,
-      "encode_ms": 961.95,
-      "decode_ms": 964.91,
-      "encode_ops_per_sec": 51978,
-      "decode_ops_per_sec": 51818
+      "encode_ms": 1110.32,
+      "decode_ms": 784.08,
+      "encode_ops_per_sec": 45032,
+      "decode_ops_per_sec": 63769
     },
     {
       "language": "lua",
@@ -580,10 +580,10 @@
       "message": "tBenchScalar",
       "msgId": 3002,
       "body_bytes": 362,
-      "encode_ms": 216,
-      "decode_ms": 108,
-      "encode_ops_per_sec": 231481,
-      "decode_ops_per_sec": 462962
+      "encode_ms": 183,
+      "decode_ms": 106,
+      "encode_ops_per_sec": 273224,
+      "decode_ops_per_sec": 471698
     },
     {
       "language": "lua",
@@ -593,10 +593,10 @@
       "message": "tBenchList",
       "msgId": 3003,
       "body_bytes": 1937,
-      "encode_ms": 2688,
-      "decode_ms": 1992,
-      "encode_ops_per_sec": 18601,
-      "decode_ops_per_sec": 25100
+      "encode_ms": 2442,
+      "decode_ms": 1971,
+      "encode_ops_per_sec": 20475,
+      "decode_ops_per_sec": 25367
     },
     {
       "language": "lua",
@@ -606,10 +606,10 @@
       "message": "tBenchMap",
       "msgId": 3004,
       "body_bytes": 1317,
-      "encode_ms": 1912,
-      "decode_ms": 1521,
-      "encode_ops_per_sec": 26150,
-      "decode_ops_per_sec": 32873
+      "encode_ms": 1933,
+      "decode_ms": 1561,
+      "encode_ops_per_sec": 25866,
+      "decode_ops_per_sec": 32030
     },
     {
       "language": "lua",
@@ -619,10 +619,10 @@
       "message": "tBenchOneof",
       "msgId": 3005,
       "body_bytes": 93,
-      "encode_ms": 74,
-      "decode_ms": 54,
-      "encode_ops_per_sec": 675675,
-      "decode_ops_per_sec": 925925
+      "encode_ms": 75,
+      "decode_ms": 55,
+      "encode_ops_per_sec": 666666,
+      "decode_ops_per_sec": 909090
     },
     {
       "language": "lua",
@@ -632,10 +632,10 @@
       "message": "tBenchNested",
       "msgId": 3006,
       "body_bytes": 573,
-      "encode_ms": 798,
-      "decode_ms": 971,
-      "encode_ops_per_sec": 62656,
-      "decode_ops_per_sec": 51493
+      "encode_ms": 803,
+      "decode_ms": 960,
+      "encode_ops_per_sec": 62266,
+      "decode_ops_per_sec": 52083
     },
     {
       "language": "lua",
@@ -645,10 +645,10 @@
       "message": "tBenchHeavy",
       "msgId": 3007,
       "body_bytes": 1895,
-      "encode_ms": 2341,
-      "decode_ms": 1931,
-      "encode_ops_per_sec": 21358,
-      "decode_ops_per_sec": 25893
+      "encode_ms": 2331,
+      "decode_ms": 1978,
+      "encode_ops_per_sec": 21450,
+      "decode_ops_per_sec": 25278
     },
     {
       "language": "typescript",
@@ -658,10 +658,10 @@
       "message": "tBenchScalar",
       "msgId": 3002,
       "body_bytes": 362,
-      "encode_ms": 77.15,
-      "decode_ms": 84.13,
-      "encode_ops_per_sec": 648117,
-      "decode_ops_per_sec": 594299
+      "encode_ms": 78.93,
+      "decode_ms": 82.34,
+      "encode_ops_per_sec": 633436,
+      "decode_ops_per_sec": 607205
     },
     {
       "language": "typescript",
@@ -671,10 +671,10 @@
       "message": "tBenchList",
       "msgId": 3003,
       "body_bytes": 1937,
-      "encode_ms": 439.38,
-      "decode_ms": 774.89,
-      "encode_ops_per_sec": 113797,
-      "decode_ops_per_sec": 64526
+      "encode_ms": 462.15,
+      "decode_ms": 732.11,
+      "encode_ops_per_sec": 108190,
+      "decode_ops_per_sec": 68296
     },
     {
       "language": "typescript",
@@ -684,10 +684,10 @@
       "message": "tBenchMap",
       "msgId": 3004,
       "body_bytes": 1317,
-      "encode_ms": 560.35,
-      "decode_ms": 922.9,
-      "encode_ops_per_sec": 89230,
-      "decode_ops_per_sec": 54177
+      "encode_ms": 498.14,
+      "decode_ms": 938.09,
+      "encode_ops_per_sec": 100373,
+      "decode_ops_per_sec": 53300
     },
     {
       "language": "typescript",
@@ -697,10 +697,10 @@
       "message": "tBenchOneof",
       "msgId": 3005,
       "body_bytes": 93,
-      "encode_ms": 86.33,
-      "decode_ms": 111.53,
-      "encode_ops_per_sec": 579206,
-      "decode_ops_per_sec": 448311
+      "encode_ms": 58.29,
+      "decode_ms": 63.86,
+      "encode_ops_per_sec": 857711,
+      "decode_ops_per_sec": 782954
     },
     {
       "language": "typescript",
@@ -710,10 +710,10 @@
       "message": "tBenchNested",
       "msgId": 3006,
       "body_bytes": 573,
-      "encode_ms": 178.21,
-      "decode_ms": 257.72,
-      "encode_ops_per_sec": 280563,
-      "decode_ops_per_sec": 194011
+      "encode_ms": 180.25,
+      "decode_ms": 260.87,
+      "encode_ops_per_sec": 277386,
+      "decode_ops_per_sec": 191670
     },
     {
       "language": "typescript",
@@ -723,10 +723,10 @@
       "message": "tBenchHeavy",
       "msgId": 3007,
       "body_bytes": 1895,
-      "encode_ms": 452.85,
-      "decode_ms": 786.07,
-      "encode_ops_per_sec": 110413,
-      "decode_ops_per_sec": 63608
+      "encode_ms": 456.99,
+      "decode_ms": 775.62,
+      "encode_ops_per_sec": 109412,
+      "decode_ops_per_sec": 64464
     }
   ]
 }

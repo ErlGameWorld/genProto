@@ -18,6 +18,7 @@
    , {<<"double">>, <<"double">>, <<"ProtocolCore.BasicTypeEnum.Double">>}
    , {<<"string">>, <<"string">>, <<"ProtocolCore.BasicTypeEnum.String">>}
    , {<<"binary">>, <<"byte[]">>, <<"ProtocolCore.BasicTypeEnum.Binary">>}
+   , {<<"bytes">>, <<"byte[]">>, <<"ProtocolCore.BasicTypeEnum.Bytes">>}
 ]).
 
 parseMapType(<<"map<", Rest/binary>>) ->
@@ -73,21 +74,26 @@ csIdent(NameStr) ->
       false -> NameStr
    end.
 
-is_cs_keyword(<<"bool">>) -> true;
-is_cs_keyword(<<"float">>) -> true;
-is_cs_keyword(<<"double">>) -> true;
-is_cs_keyword(<<"int">>) -> true;
-is_cs_keyword(<<"uint">>) -> true;
-is_cs_keyword(<<"long">>) -> true;
-is_cs_keyword(<<"ulong">>) -> true;
-is_cs_keyword(<<"short">>) -> true;
-is_cs_keyword(<<"ushort">>) -> true;
-is_cs_keyword(<<"byte">>) -> true;
-is_cs_keyword(<<"sbyte">>) -> true;
-is_cs_keyword(<<"string">>) -> true;
-is_cs_keyword(<<"object">>) -> true;
-is_cs_keyword(<<"void">>) -> true;
-is_cs_keyword(_) -> false.
+%% C# 保留关键字（能当字段名会直接编不过，加 @ 转义）。contextual 关键字
+%% （value / var / await / yield ...）在字段位置合法，不列进来。
+-define(CS_KEYWORDS, [
+   <<"abstract">>, <<"as">>, <<"base">>, <<"bool">>, <<"break">>, <<"byte">>,
+   <<"case">>, <<"catch">>, <<"char">>, <<"checked">>, <<"class">>, <<"const">>,
+   <<"continue">>, <<"decimal">>, <<"default">>, <<"delegate">>, <<"do">>,
+   <<"double">>, <<"else">>, <<"enum">>, <<"event">>, <<"explicit">>, <<"extern">>,
+   <<"false">>, <<"finally">>, <<"fixed">>, <<"float">>, <<"for">>, <<"foreach">>,
+   <<"goto">>, <<"if">>, <<"implicit">>, <<"in">>, <<"int">>, <<"interface">>,
+   <<"internal">>, <<"is">>, <<"lock">>, <<"long">>, <<"namespace">>, <<"new">>,
+   <<"null">>, <<"object">>, <<"operator">>, <<"out">>, <<"override">>,
+   <<"params">>, <<"private">>, <<"protected">>, <<"public">>, <<"readonly">>,
+   <<"ref">>, <<"return">>, <<"sbyte">>, <<"sealed">>, <<"short">>, <<"sizeof">>,
+   <<"stackalloc">>, <<"static">>, <<"string">>, <<"struct">>, <<"switch">>,
+   <<"this">>, <<"throw">>, <<"true">>, <<"try">>, <<"typeof">>, <<"uint">>,
+   <<"ulong">>, <<"unchecked">>, <<"unsafe">>, <<"ushort">>, <<"using">>,
+   <<"virtual">>, <<"void">>, <<"volatile">>, <<"while">>
+]).
+
+is_cs_keyword(NameStr) -> lists:member(NameStr, ?CS_KEYWORDS).
 
 builtMemberStr({oneof, NameStr, _Branches}) ->
    Id = csIdent(NameStr),
@@ -100,8 +106,24 @@ builtEncodeStr({oneof, NameStr, Branches}) ->
    Id = csIdent(NameStr),
    Cases = buildOneofEncode(Branches, 1, Id, <<>>),
    <<"\t\t\tif (", Id/binary, " == null || ", Id/binary, ".Value.tag == 0)\n\t\t\t{\n\t\t\t\tbinaryWriter.Write((byte)0);\n\t\t\t}\n\t\t\telse\n\t\t\t{\n\t\t\t\tswitch (", Id/binary, ".Value.tag)\n\t\t\t\t{\n", Cases/binary, "\t\t\t\t\tdefault: throw new InvalidOperationException(\"invalid oneof tag\");\n\t\t\t\t}\n\t\t\t}\n">>;
+%% bytes 走独立的 WriteBytes（32 位长度前缀）；binary 仍然走泛型 WriteValue（16 位），互不影响
+builtEncodeStr({<<"bytes">>, NameStr}) ->
+   Id = csIdent(NameStr),
+   <<"\t\t\tbinaryWriter.WriteBytes(", Id/binary, ");\n">>;
+builtEncodeStr({<<"list[bytes]">>, NameStr}) ->
+   Id = csIdent(NameStr),
+   <<"\t\t\tbinaryWriter.Write((ushort)(", Id/binary, "?.Count ?? 0));\n",
+     "\t\t\tif (", Id/binary, " != null)\n\t\t\t{\n",
+     "\t\t\t\tforeach (var __bi in ", Id/binary, ")\n\t\t\t\t{\n",
+     "\t\t\t\t\tbinaryWriter.WriteBytes(__bi);\n\t\t\t\t}\n\t\t\t}\n">>;
 builtEncodeStr({TypeStr, NameStr}) ->
    Id = csIdent(NameStr),
+   case varintEncode(TypeStr, Id, <<"\t\t\t">>) of
+      nomatch -> builtEncodeStrDefault(TypeStr, Id);
+      Code -> Code
+   end.
+
+builtEncodeStrDefault(TypeStr, Id) ->
    case lists:keyfind(TypeStr, 1, ?TypeValue) of
       {TypeStr, _, _} ->
          <<"\t\t\tbinaryWriter.WriteValue(", Id/binary, ");\n">>;
@@ -122,7 +144,48 @@ builtEncodeStr({TypeStr, NameStr}) ->
          end
    end.
 
+%% integer / number 不是定宽类型，C# 端有自己的变长编解码，不能走 WriteValue / ReadValue
+varintEncode(<<"integer">>, Expr, Indent) ->
+   <<Indent/binary, "binaryWriter.WriteInteger(", Expr/binary, ");\n">>;
+varintEncode(<<"number">>, Expr, Indent) ->
+   <<Indent/binary, "binaryWriter.WriteNumber(", Expr/binary, ");\n">>;
+varintEncode(<<"list[integer]">>, Expr, Indent) ->
+   <<Indent/binary, "binaryWriter.WriteIntegerList(", Expr/binary, ");\n">>;
+varintEncode(<<"list[number]">>, Expr, Indent) ->
+   <<Indent/binary, "binaryWriter.WriteNumberList(", Expr/binary, ");\n">>;
+varintEncode(_, _, _) ->
+   nomatch.
+
+varintAssign(<<"integer">>, Var, Indent) ->
+   <<Indent/binary, Var/binary, " = binaryReader.ReadInteger();\n">>;
+varintAssign(<<"number">>, Var, Indent) ->
+   <<Indent/binary, Var/binary, " = binaryReader.ReadNumber();\n">>;
+varintAssign(<<"list[integer]">>, Var, Indent) ->
+   <<Indent/binary, Var/binary, " = binaryReader.ReadIntegerList();\n">>;
+varintAssign(<<"list[number]">>, Var, Indent) ->
+   <<Indent/binary, Var/binary, " = binaryReader.ReadNumberList();\n">>;
+varintAssign(_, _, _) ->
+   nomatch.
+
+varintDeclare(TypeStr, Var, Indent) ->
+   case varintAssign(TypeStr, Var, Indent) of
+      nomatch ->
+         nomatch;
+      Code ->
+         CSType = csType(TypeStr),
+         <<Indent/binary, CSType/binary, " ", Code/binary>>
+   end.
+
+%% map 的值、oneof 的分支都用得上：bytes 必须走 32 位的 WriteBytes
+encodeValue(<<"bytes">>, Expr, Indent) ->
+   <<Indent/binary, "binaryWriter.WriteBytes(", Expr/binary, ");\n">>;
 encodeValue(TypeStr, Expr, Indent) ->
+   case varintEncode(TypeStr, Expr, Indent) of
+      nomatch -> encodeValueDefault(TypeStr, Expr, Indent);
+      Code -> Code
+   end.
+
+encodeValueDefault(TypeStr, Expr, Indent) ->
    case lists:keyfind(TypeStr, 1, ?TypeValue) of
       {TypeStr, _, _} ->
          <<Indent/binary, "binaryWriter.WriteValue(", Expr/binary, ");\n">>;
@@ -148,6 +211,12 @@ encodeValue(TypeStr, Expr, Indent) ->
 
 buildOneofEncode([], _Tag, _Name, Acc) ->
    Acc;
+%% oneof 的 bytes 分支：32 位长度，和 binary 分支各写各的
+buildOneofEncode([{<<"bytes">>, _BName} | Rest], Tag, NameStr, Acc) ->
+   TagBin = integer_to_binary(Tag),
+   Body =
+      <<"\t\t\t\t\tcase ", TagBin/binary, ":\n\t\t\t\t\t\tbinaryWriter.Write((byte)", TagBin/binary, ");\n\t\t\t\t\t\tbinaryWriter.WriteBytes((byte[])", NameStr/binary, ".Value.value);\n\t\t\t\t\t\tbreak;\n">>,
+   buildOneofEncode(Rest, Tag + 1, NameStr, <<Acc/binary, Body/binary>>);
 buildOneofEncode([{TypeStr, _BName} | Rest], Tag, NameStr, Acc) ->
    TagBin = integer_to_binary(Tag),
    CSType = csType(TypeStr),
@@ -169,8 +238,18 @@ builtDecodeStr({oneof, NameStr, Branches}) ->
    Id = csIdent(NameStr),
    Cases = buildOneofDecode(Branches, 1, Id, <<>>),
    <<"\t\t\t{\n\t\t\t\tvar __tag = binaryReader.ReadByte();\n\t\t\t\tswitch (__tag)\n\t\t\t\t{\n\t\t\t\t\tcase 0:\n\t\t\t\t\t\t", Id/binary, " = null;\n\t\t\t\t\t\tbreak;\n", Cases/binary, "\t\t\t\t\tdefault: throw new InvalidOperationException($\"invalid oneof tag: {__tag}\");\n\t\t\t\t}\n\t\t\t}\n">>;
+%% bytes 走独立的 ReadBytes（32 位长度前缀）；list[bytes] 由类型表带出 BasicTypeEnum.Bytes
+builtDecodeStr({<<"bytes">>, NameStr}) ->
+   Id = csIdent(NameStr),
+   <<"\t\t\t", Id/binary, " = binaryReader.ReadBytes();\n">>;
 builtDecodeStr({TypeStr, NameStr}) ->
    Id = csIdent(NameStr),
+   case varintAssign(TypeStr, Id, <<"\t\t\t">>) of
+      nomatch -> builtDecodeStrDefault(TypeStr, Id);
+      Code -> Code
+   end.
+
+builtDecodeStrDefault(TypeStr, Id) ->
    case lists:keyfind(TypeStr, 1, ?TypeValue) of
       {TypeStr, _, _} ->
          <<"\t\t\tbinaryReader.ReadValue(out ", Id/binary, ");\n">>;
@@ -198,7 +277,15 @@ builtDecodeStr({TypeStr, NameStr}) ->
          end
    end.
 
+decodeValue(<<"bytes">>, Var, Indent) ->
+   <<Indent/binary, "byte[] ", Var/binary, " = binaryReader.ReadBytes();\n">>;
 decodeValue(TypeStr, Var, Indent) ->
+   case varintDeclare(TypeStr, Var, Indent) of
+      nomatch -> decodeValueDefault(TypeStr, Var, Indent);
+      Code -> Code
+   end.
+
+decodeValueDefault(TypeStr, Var, Indent) ->
    case lists:keyfind(TypeStr, 1, ?TypeValue) of
       {TypeStr, CSType, _} ->
          <<Indent/binary, CSType/binary, " ", Var/binary, "; binaryReader.ReadValue(out ", Var/binary, ");\n">>;
@@ -213,6 +300,12 @@ decodeValue(TypeStr, Var, Indent) ->
 
 buildOneofDecode([], _Tag, _Name, Acc) ->
    Acc;
+%% oneof 的 bytes 分支：32 位长度，和 binary 分支各写各的
+buildOneofDecode([{<<"bytes">>, _BName} | Rest], Tag, NameStr, Acc) ->
+   TagBin = integer_to_binary(Tag),
+   Body =
+      <<"\t\t\t\t\tcase ", TagBin/binary, ":\n\t\t\t\t\t{\n\t\t\t\t\t\tvar __ov = binaryReader.ReadBytes();\n\t\t\t\t\t\t", NameStr/binary, " = ((byte)", TagBin/binary, ", (object)__ov);\n\t\t\t\t\t\tbreak;\n\t\t\t\t\t}\n">>,
+   buildOneofDecode(Rest, Tag + 1, NameStr, <<Acc/binary, Body/binary>>);
 buildOneofDecode([{TypeStr, _BName} | Rest], Tag, NameStr, Acc) ->
    TagBin = integer_to_binary(Tag),
    Body =
